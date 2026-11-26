@@ -130,3 +130,19 @@ pub fn drilled_plate(m: &mut Model) -> kentron::Result<Shape> {
     let drill = Cylinder::new(3.0, 6.0).with_frame(frame(p(0.0, 0.0, -1.0), Direction::Z)).build(m)?;
     boolean::difference(m, plate, drill)
 }
+
+/// The plus-shaped plate: the outline through (3, 0), (6, 0), (6, 3), (9, 3), (9, 6), (6, 6),
+/// (6, 9), (3, 9), (3, 6), (0, 6), (0, 3) and (3, 3), a square 3 × 3 with an arm 3 × 3 on each of
+/// its sides, extruded `height` along +z.
+pub fn plus_plate(m: &mut Model, height: f64) -> Result<Shape, Refusal> {
+    let outline = [(3.0, 0.0), (6.0, 0.0), (6.0, 3.0), (9.0, 3.0), (9.0, 6.0), (6.0, 6.0), (6.0, 9.0), (3.0, 9.0), (3.0, 6.0), (0.0, 6.0), (0.0, 3.0), (3.0, 3.0)];
+    crate::shared::shell::plate(m, &outline, height)
+}
+
+/// The box from `low` to `high` with its four vertical edges rounded to `radius`.
+pub fn rounded_box(m: &mut Model, low: Point, high: Point, radius: f64) -> Result<Shape, Refusal> {
+    let block = Cuboid::from_corners(low, high).build(m)?;
+    let mid = (low.z + high.z) / 2.0;
+    let corners = [p(low.x, low.y, mid), p(high.x, low.y, mid), p(high.x, high.y, mid), p(low.x, high.y, mid)];
+    rounded(m, block, &corners, radius)
+}
