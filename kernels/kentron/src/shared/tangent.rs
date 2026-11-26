@@ -9,10 +9,16 @@ use kentron::topology::{Model, Shape};
 /// y = 0, from z = −12 to z = 12, its seam on the z axis. The cylinder's wall touches the sphere
 /// from inside at (10, 0, 0).
 pub fn viviani(m: &mut Model) -> kentron::Result<(Shape, Shape)> {
+    viviani_scaled(m, 1.0)
+}
+
+/// Viviani's ball and cylinder of `viviani` with every length `scale` times as long.
+pub fn viviani_scaled(m: &mut Model, scale: f64) -> kentron::Result<(Shape, Shape)> {
     let away = Direction::new(-1.0, 0.0, 0.0);
-    let ball = Sphere::new(10.0).with_frame(Frame::new(p(0.0, 0.0, 0.0), Direction::Y, away)).build(m)?;
-    let cylinder =
-        Cylinder::new(5.0, 24.0).with_frame(Frame::new(p(5.0, 0.0, -12.0), Direction::Z, away)).build(m)?;
+    let ball = Sphere::new(10.0 * scale).with_frame(Frame::new(p(0.0, 0.0, 0.0), Direction::Y, away)).build(m)?;
+    let cylinder = Cylinder::new(5.0 * scale, 24.0 * scale)
+        .with_frame(Frame::new(p(5.0 * scale, 0.0, -12.0 * scale), Direction::Z, away))
+        .build(m)?;
     Ok((ball, cylinder))
 }
 
