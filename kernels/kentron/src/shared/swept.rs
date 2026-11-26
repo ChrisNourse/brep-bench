@@ -90,3 +90,16 @@ pub fn crossed_tumble(m: &mut Model, second_rate: f64) -> kentron::Result<Shape>
     let first = Axis::new(Point::new(2.0, 0.0, 0.0), Direction::Z);
     kentron::sweep::solid(m, torus, &tumble(first, 0.7, second, second_rate, -100.0, 100.0))
 }
+
+/// The tilted cases' frame: u = (2, −2, 1)/3, v = (2, 1, −2)/3 and w = (1, 2, 2)/3, square to one
+/// another and right-handed (u × v = w). The point a case puts at (x, y, z) its tilted variant
+/// puts at x·u + y·v + z·w.
+pub fn tilted(x: f64, y: f64, z: f64) -> Point {
+    Point::new((2.0 * x + 2.0 * y + z) / 3.0, (-2.0 * x + y + 2.0 * z) / 3.0, (x - 2.0 * y + 2.0 * z) / 3.0)
+}
+
+/// The direction the tilted frame puts at (x, y, z): x·u + y·v + z·w.
+pub fn tilted_direction(x: f64, y: f64, z: f64) -> kentron::math::Direction {
+    let q = tilted(x, y, z);
+    kentron::math::Direction::new(q.x, q.y, q.z)
+}
