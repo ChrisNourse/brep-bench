@@ -26,3 +26,5 @@ pub mod shell;
 pub mod singular;
 pub mod sweep;
 pub mod swept;
+
+pub mod benchy;
