@@ -589,51 +589,11 @@ fn cell(planes: &[([f64; 3], f64)], inside: Vec3) -> Result<BrepSolid, Refusal> 
     }
     Ok(make_polyhedron_brep(&points, &faces).map_err(|e| e.to_string())?)
 }
-#[doc = " The cabin: its walls' outer planes and the roof slab (planes of the reference's faces 7522,"]
-#[doc = " 8289, 8212, 7540, the deck z = 8.5; the roof 16650 over 13780, 14632, 13788, 14618 and its"]
-#[doc = " overhang's underside near z = 35.6), less the room inside (8188, 8588, 7475, 7454, the ceiling"]
-#[doc = " 8573)."]
-fn cabin() -> Result<(BrepSolid, BrepSolid, BrepSolid), Refusal> {
+// The room cutter uses the measured inner cabin planes. The outer cabin and
+// rounded roof are constructed separately by native_roof.
+fn cabin_room() -> Result<BrepSolid, Refusal> {
     let middle = Vec3::new(3.0, 0.0, 20.0);
     let deck = ([0.0, 0.0, 1.0], 8.5);
-    let roof_top = ([-0.09584575252026, 0.0, 0.995396198367], 38.797324468046355);
-    let outer = cell(
-        &[
-            deck,
-            ([0.999657324976, 0.0, 0.02617694830785], -6.775097214215275),
-            ([-0.996917333733, 0.0, 0.07845909572786], -10.29918835737619),
-            ([0.05545101143225, 0.998118205779, 0.02617694830789], -7.1524804598613025),
-            ([0.05545101143225, -0.998118205779, 0.02617694830789], -7.1524804598613025),
-            roof_top,
-        ],
-        middle,
-    )?;
-    let roof = cell(
-        &[
-            ([-0.09584575252026, 0.0, 0.995396198367], 35.797324468046355),
-            roof_top,
-            ([0.995396198367, 0.0, 0.09584575252026], -5.288448534937341),
-            ([-0.995396198367, 0.0, -0.09584575252026], -17.71010407979685),
-            ([0.05745137403583, -0.998332979162, 0.005531938123551], -8.896676327317353),
-            ([0.05745137403583, 0.998332979162, 0.005531938123551], -8.896676327317353),
-        ],
-        Vec3::new(3.0, 0.0, 37.5),
-    )?;
-    let normal = Vec3::new(-0.09584575252026, 0.0, 0.995396198367);
-    let mut corners = Vec::new();
-    for edge in &roof.edges {
-        let p = edge.curve.evaluate(edge.t0)?;
-        let q = edge.curve.evaluate(edge.t1)?;
-        let delta = q.sub(p);
-        if delta.cross(normal).length() < 1e-8 && delta.length() > 2.9 {
-            corners.push(p.add(q).scale(0.5));
-        }
-    }
-    if corners.len() != 4 {
-        return Err(format!("roof expected four corner edges, got {}", corners.len()));
-    }
-    let roof = brep_kernel::fillet_edges(&roof, &corners, None, 1.4, false, None)
-        .map_err(|e| format!("roof corner rounds: {e}"))?;
     let room = cell(
         &[
             deck,
@@ -645,7 +605,7 @@ fn cabin() -> Result<(BrepSolid, BrepSolid, BrepSolid), Refusal> {
         ],
         middle,
     )?;
-    Ok((outer, roof, room))
+    Ok(room)
 }
 #[doc = " The chimney (faces 16848 to 16936, all about the vertical line x = −4, y = 0): radius 3.02 up to"]
 #[doc = " 44.72 on a two-degree cone, out to 3.5 through two radius-0.3 rounds,"]
@@ -1138,9 +1098,8 @@ pub fn build() -> Result<BrepSolid, Refusal> {
     let outer_surfaces: Vec<_> = hull.shells.iter().flat_map(|s| &s.faces).map(|f| f.surface.clone()).collect();
     let over = extrude_profile_brep(&underside, Vec3::new(0.0, 1.0, 0.0), 40.0)?;
     let hull = boolean_operation_nary(&[hull, over], BooleanOperation::Subtract)?;
-    let rail = continuous_rail(true)?;
+    let (rail, raw_rail) = continuous_rails()?;
     let shoulder_fill = {
-        let raw_rail = continuous_rail(false)?;
         let hull = boolean_operation_nary(&[hull.clone(), raw_rail], BooleanOperation::Union)?;
         let mut shoulders = Vec::new();
         for edge in &hull.edges {
@@ -1242,7 +1201,7 @@ pub fn build() -> Result<BrepSolid, Refusal> {
     let hull = vertical_corners_after_rim(hull)?;
     let hull = boolean_operation_nary(&[hull, shoulder_fill], BooleanOperation::Union)?;
     {}
-    let (_outer, _roof, room) = cabin()?;
+    let room = cabin_room()?;
     let cab = super::native_roof::build()?;
     let (stack, bore) = chimney()?;
     let (coaming, hold) = hold()?;
@@ -1407,7 +1366,7 @@ fn vertical_corners_after_rim(body: BrepSolid) -> Result<BrepSolid, String> {
     Ok(brep_kernel::fillet_edges(&body, &picks, None, 0.6, false, None)
         .map_err(|e| format!("post-rim vertical corners: {e}"))?)
 }
-pub fn continuous_rail(rounded: bool) -> Result<BrepSolid, Refusal> {
+fn continuous_rails() -> Result<(BrepSolid, BrepSolid), Refusal> {
     let xmin = -29.17649931161;
     let xmax = 34.0;
     let big = Vec3::new(-57.94942370201, -330.6868313859, 0.0);
@@ -1574,7 +1533,7 @@ pub fn continuous_rail(rounded: bool) -> Result<BrepSolid, Refusal> {
         Ok(picks)
     };
     let port = late_port.ok_or("missing port support")?;
-    let result = if rounded {
+    let rounded = {
         let picks = rim_picks(&band, true)?;
         let top = brep_kernel::fillet_edges(&band, &picks, None, 0.2, false, None)
             .map_err(|e| format!("before-port upper rims: {e}"))?;
@@ -1583,8 +1542,8 @@ pub fn continuous_rail(rounded: bool) -> Result<BrepSolid, Refusal> {
         let picks = rim_picks(&clipped, false)?;
         brep_kernel::fillet_edges(&clipped, &picks, None, 0.2, false, None)
             .map_err(|e| format!("after-port lower rims: {e}"))?
-    } else {
-        boolean_operation_nary(&[band, port], BooleanOperation::Intersect)?
     };
-    Ok(result)
+    // Both paths start with exactly the same native unrounded band and cutter.
+    let raw = boolean_operation_nary(&[band, port], BooleanOperation::Intersect)?;
+    Ok((rounded, raw))
 }
