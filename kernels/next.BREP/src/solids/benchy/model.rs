@@ -1196,7 +1196,7 @@ pub fn build() -> Result<BrepSolid, Refusal> {
         }
         inner_rims.push(mid);
     }
-    let hull = brep_kernel::fillet_edges(&hull, &inner_rims, None, 0.2, false, None)
+    let hull = brep_kernel::fillet_edges_reentrant_miter(&hull, &inner_rims, None, 0.2, false, None)
         .map_err(|e| format!("inner rail round: {e}"))?;
     let hull = vertical_corners_after_rim(hull)?;
     let hull = boolean_operation_nary(&[hull, shoulder_fill], BooleanOperation::Union)?;
@@ -1363,7 +1363,7 @@ fn vertical_corners_after_rim(body: BrepSolid) -> Result<BrepSolid, String> {
     if picks.is_empty() {
         return Err("no post-rim vertical crease picks".into());
     }
-    Ok(brep_kernel::fillet_edges(&body, &picks, None, 0.6, false, None)
+    Ok(brep_kernel::fillet_edges_reentrant_miter(&body, &picks, None, 0.6, false, None)
         .map_err(|e| format!("post-rim vertical corners: {e}"))?)
 }
 fn continuous_rails() -> Result<(BrepSolid, BrepSolid), Refusal> {
