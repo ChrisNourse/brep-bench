@@ -30,6 +30,7 @@
 "edit/rounded-block-top-moved-up" = "no move of a face that carries its round"
 "fillet/conic-edge" = "no conic blend"
 "fillet/elliptic-section-cylinder-rim" = "no asymmetric (elliptic) round"
+"fillet/g2-edge" = "no curvature-continuous blend"
 "fillet/octahedron-all-edges" = "no rolling-ball corner where four rounds meet"
 "fillet/parabolic-cylinder-rim" = "no conic blend"
 "fillet/rectangular-pyramid-all-edges" = "no valid corner where four rounds meet"
