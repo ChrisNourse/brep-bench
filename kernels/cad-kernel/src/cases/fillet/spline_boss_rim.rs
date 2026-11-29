@@ -5,10 +5,15 @@
 //! side, convex round the bean's ends and saddle-shaped through the dent.
 //!
 //! The side is lofted as one closed cubic B-spline sheet, the spline carried straight up, and the
-//! rim rounded half by half as `elliptic_cylinder_rim` rounds its rim (the module says why), the
-//! bean halved by the plane x = 0 it is symmetric about, square to the rim where it crosses.
-use super::elliptic_cylinder_rim::rounded_by_halves;
-use cad_kernel::build::lofted;
+//! rim rounded half by half: a sheet has no period (`Surface::periods`), so a loop all round it is
+//! refused ("loop 0 turns the wrong way"), and a run on part of the sheet, going on tangent into
+//! the rest, is cut off at its section where the Boolean is refused. So the bean is halved by the
+//! plane x = 0 it is symmetric about, square to the rim where it crosses, each half's rim rolled
+//! and taken off, and the halves united again.
+use cad_kernel::boolean::{combined, Op};
+use cad_kernel::build::{kept, lofted};
+use cad_kernel::fillet::roll;
+use cad_kernel::geom::{tolerance_over, V};
 use cad_kernel::nurbs::Net;
 use cad_kernel::topo::Brep;
 
@@ -43,6 +48,32 @@ fn prism(first: usize) -> Result<Brep, String> {
 fn on_rim(i: usize) -> [f64; 3] {
     let [a, b, c] = [0, 1, 2].map(|k| POLES[(i + k) % 8]);
     [(a[0] + 4. * b[0] + c[0]) / 6., (a[1] + 4. * b[1] + c[1]) / 6., HEIGHT]
+}
+
+/// The tolerance (mm) the Booleans with a rolled round are made to at least: at the part's own
+/// (1e-8 mm) the search for where the round's end arc, cut off at the halves' flat, touches the
+/// sheet it is tangent to reads more boxes than any search may.
+const FLOOR: f64 = 1e-5;
+
+/// The part `part(s)` builds, its edge through `at(s)` rounded to `r` in the half of it on the
+/// side `s` `across` ≥ 0 of the plane through the origin square to `across`, for both halves,
+/// united: each half's run ends on that plane's flat, where its ball's section is cut off, the
+/// round taken off a convex edge and filled in at a concave one. Each round's canal is fitted
+/// within `fit` (mm) at least, the half's own tolerance where that is more.
+fn rounded_by_halves(part: &dyn Fn(f64) -> Result<Brep, String>, across: V,
+                      at: &dyn Fn(f64) -> V, r: f64, fit: f64) -> Result<Brep, String> {
+    let mut whole: Option<Brep> = None;
+    for s in [1., -1.] {
+        let half = kept(&part(s)?, [0., 0., 0.], across.map(|x| s * x), 0.)?;
+        let round = roll(&half, at(s), r, tolerance_over(half.size(), fit))?;
+        let op = if round.concave { Op::Union } else { Op::Cut };
+        let half = combined(&half, &round.piece, op, FLOOR)?;
+        whole = Some(match whole {
+            None => half,
+            Some(w) => combined(&w, &half, Op::Union, FLOOR)?,
+        });
+    }
+    Ok(whole.expect("two halves"))
 }
 
 pub fn build() -> Result<Brep, String> {
