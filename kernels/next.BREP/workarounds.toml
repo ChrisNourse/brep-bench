@@ -1,6 +1,3 @@
 # The cases next.BREP builds by working around a feature it lacks, and what that is
 # (SPEC.md, "A workaround is flagged").
 "swept/cone-spun-about-a-line-through-it" = "no sweep of a solid turned about a line through it"
-"swept/worm-wheel-hobbed-by-its-worm" = "no sweep of a solid for a thread under its generating motion"
-"swept/ball-screwed-round-a-tight-helix" = "no sweep of a solid along a helix tighter than the ball"
-"swept/spiroid-face-gear-hobbed-by-its-worm" = "no sweep of a solid for a thread under its generating motion"
