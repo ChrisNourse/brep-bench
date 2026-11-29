@@ -1,0 +1,12 @@
+//! A cone frustum on the z axis, from the disk of radius 6 at z = 0 to the disk of radius 3 at z =
+//! 6 (its side the cone 2r + z = 12), with its top rim rounded to radius 1.5: a piece of a torus of
+//! tube radius 1.5 tangent to the top and to the cone (the bottom rim is left sharp). Shrink it by
+//! 2: the solid of every point at least 2 from the frustum's outside.
+use crate::offsets::*;
+use crate::prelude::*;
+
+pub fn build(s: &mut Scene) -> Built {
+    let frustum = turned_z(s, &[[0.0, 0.0], [6.0, 0.0], [3.0, 6.0], [0.0, 6.0]])?;
+    let rounded = blended(&frustum, &rim(&frustum, 3.0, 6.0), &round(1.5), false)?;
+    grown(&rounded, -2.0)
+}

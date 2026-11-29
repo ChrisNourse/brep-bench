@@ -17,12 +17,22 @@
 use std::process::ExitCode;
 
 #[allow(dead_code)]
+mod blends;
+#[allow(dead_code)]
+mod edits;
+#[allow(dead_code)]
 mod mesh;
+#[allow(dead_code)]
+mod misc;
+#[allow(dead_code)]
+mod offsets;
 mod prelude;
 #[allow(dead_code)]
 mod scene;
 #[allow(dead_code)]
 mod shared;
+#[allow(dead_code)]
+mod sweeps;
 
 use scene::Scene;
 use shared::Built;

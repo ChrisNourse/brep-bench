@@ -156,7 +156,18 @@ pub fn growing(from: f64, to: f64) -> BlendShape {
 }
 
 pub fn flat(first: f64, second: f64) -> BlendShape {
-    BlendShape::Chamfer { first, second }
+    BlendShape::chamfer(first, second)
+}
+
+/// A chamfer whose distances grow evenly along its edge from `first`
+/// and `second` at the edge's start to `until` at its end.
+pub fn flat_growing(first: f64, second: f64, until: [f64; 2]) -> BlendShape {
+    BlendShape::Chamfer {
+        first,
+        second,
+        angle: None,
+        until: Some(until),
+    }
 }
 
 /// `solid` with its edges `edges` blended: refused where the kernel
