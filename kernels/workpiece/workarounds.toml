@@ -1,0 +1,11 @@
+# The cases Workpiece builds by working around a feature it lacks, and what that is
+# (SPEC.md, "A workaround is flagged"). Workpiece has no operation that makes a solid from a
+# surface the case gives: these put the solid's faces together with the kernel's own B-rep
+# types (`workpiece_boolean::model`), on the case's surface and planes (shared.rs, `hand`).
+
+"geometry/high-degree-bezier-dome" = "no solid from a given surface"
+"geometry/nurbs-cone" = "no solid from a given surface"
+"geometry/nurbs-sphere" = "no solid from a given surface"
+"geometry/saddle-drum" = "no solid from a given surface"
+"geometry/saddle-drum-bored" = "no solid from a given surface"
+"nurbs/bspline-dome" = "no solid from a given surface"
