@@ -4,15 +4,14 @@
 //! chamfer is a countersink of constant slope 45° between the ellipse at z = 3 on the wall and the
 //! ellipse's outer parallel curve at distance 1 on the top; the rim on the bottom stays sharp.
 //!
-//! The drill's floor is the ellipse itself (`ProfileEdge::Exact` of `Curve::Ellipse`), so its wall
-//! is closed round it. `fillet::flat_along` reads the leg on the top where the top meets the wall
-//! offset 1 out (the outer parallel curve), and the leg down the wall where the wall meets the
-//! top's plane moved down 1, and fits the flat between them.
-use crate::sketch::block;
+//! The drill is a prism on the ellipse itself (`sketch::elliptic_prism`), its wall closed round it.
+//! `fillet::flat_along` reads the leg on the top where the top meets the wall offset 1 out (the
+//! outer parallel curve), and the leg down the wall where the wall meets the top's plane moved down
+//! 1, and fits the flat between them.
+use crate::sketch::{block, elliptic_prism};
 use cad_kernel::boolean::{combined, Op};
-use cad_kernel::build::{prism, Profile, ProfileEdge};
 use cad_kernel::fillet::flat_along;
-use cad_kernel::geom::{tolerance, Curve, Frame};
+use cad_kernel::geom::tolerance;
 use cad_kernel::topo::Brep;
 
 const A: f64 = 6.;
@@ -22,15 +21,10 @@ const DISTANCE: f64 = 1.;
 
 pub fn build() -> Result<Brep, String> {
     let plate = block([-15., -10., 0.], [15., 10., THICKNESS])?;
-    // the drill on the ellipse at z = −1, running past both faces to z = 5
-    let below = Frame { o: [0., 0., -1.], ..Frame::WORLD };
-    let section = Profile { origin: below.o, normal: below.z,
-                            loops: vec![vec![ProfileEdge::Exact(Curve::Ellipse(below, A, B))]],
-                            names: vec![vec!["wall".into()]] };
-    let drill = prism(&section, 0., THICKNESS + 2.)?;
+    // the drill runs past both faces, from z = −1 to z = 5
+    let drill = elliptic_prism(A, B, -1., THICKNESS + 1.)?;
     let drilled = combined(&plate, &drill, Op::Cut, 0.)?;
-    // the top rim picked by a point on it: the flat between the leg 1 out across the top and the
-    // leg 1 down the wall
+    // the top rim picked by a point on it
     let piece = flat_along(&drilled, [0., B, THICKNESS], [DISTANCE, DISTANCE], None,
                            tolerance(drilled.size()))?;
     // the rim is convex (the plate's material lies in the wedge between the top and the wall): its

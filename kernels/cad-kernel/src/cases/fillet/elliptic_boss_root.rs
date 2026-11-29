@@ -3,10 +3,10 @@
 //! boss's root, where its side meets the plate's top, rounded to radius 2: the pipe a ball of
 //! radius 2 sweeps rolling round the boss in the corner, filled in. The boss's top rim stays sharp.
 //!
-//! The boss is `elliptic_cylinder_rim`'s cylinder on the exact ellipse, its side closed round it,
+//! The boss is a prism on the ellipse itself (`sketch::elliptic_prism`), its side closed round it,
 //! and `fillet::roll` rolls the ball whole round the root.
-use super::elliptic_cylinder_rim::{cylinder, rounded};
-use crate::sketch::block;
+use super::elliptic_cylinder_rim::FLOOR;
+use crate::sketch::{block, elliptic_prism, rolled_within};
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::topo::Brep;
 
@@ -20,8 +20,8 @@ const ROUND: f64 = 2.;
 
 pub fn build() -> Result<Brep, String> {
     let plate = block([-HALF_LENGTH, -HALF_WIDTH, 0.], [HALF_LENGTH, HALF_WIDTH, THICKNESS])?;
-    let boss = cylinder(A, B, [THICKNESS, THICKNESS + BOSS_HEIGHT])?;
+    let boss = elliptic_prism(A, B, THICKNESS, THICKNESS + BOSS_HEIGHT)?;
     let part = combined(&plate, &boss, Op::Union, 0.)?;
     // the root picked by its point on the minor axis
-    rounded(&part, [0., B, THICKNESS], ROUND)
+    rolled_within(&part, &[[0., B, THICKNESS]], ROUND, FLOOR)
 }

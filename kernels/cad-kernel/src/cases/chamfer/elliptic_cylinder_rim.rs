@@ -4,15 +4,15 @@
 //! constant slope 45° between the ellipse's inner parallel curve at distance 2 on the top and the
 //! ellipse at z = 6 on the side.
 //!
-//! The floor's one edge is the ellipse itself (`ProfileEdge::Exact` of `Curve::Ellipse`), so the
-//! side `prism` sweeps from it is closed round it. `fillet::flat_along` reads the leg on the top
-//! where the top meets the side offset 2 in (the swept ellipse's offset, its foot by the ellipse's
-//! nearest point: the inner parallel curve), and the leg down the side where the side meets the
-//! top's plane moved down 2, and fits the flat between them.
+//! The prism is on the ellipse itself (`sketch::elliptic_prism`), its side closed round it.
+//! `fillet::flat_along` reads the leg on the top where the top meets the side offset 2 in (the
+//! swept ellipse's offset, its foot by the ellipse's nearest point: the inner parallel curve), and
+//! the leg down the side where the side meets the top's plane moved down 2, and fits the flat
+//! between them.
+use crate::sketch::elliptic_prism;
 use cad_kernel::boolean::{combined, Op};
-use cad_kernel::build::{prism, Profile, ProfileEdge};
 use cad_kernel::fillet::flat_along;
-use cad_kernel::geom::{tolerance, Curve, Frame};
+use cad_kernel::geom::tolerance;
 use cad_kernel::topo::Brep;
 
 const A: f64 = 10.;
@@ -21,12 +21,8 @@ const HEIGHT: f64 = 8.;
 const DISTANCE: f64 = 2.;
 
 pub fn build() -> Result<Brep, String> {
-    let floor = Profile { origin: [0., 0., 0.], normal: [0., 0., 1.],
-                          loops: vec![vec![ProfileEdge::Exact(Curve::Ellipse(Frame::WORLD, A, B))]],
-                          names: vec![vec!["side".into()]] };
-    let cylinder = prism(&floor, 0., HEIGHT)?;
-    // the top rim picked by a point on it: the flat between the leg 2 in across the top and the leg
-    // 2 down the side
+    let cylinder = elliptic_prism(A, B, 0., HEIGHT)?;
+    // the top rim picked by a point on it
     let piece = flat_along(&cylinder, [0., B, HEIGHT], [DISTANCE, DISTANCE], None,
                            tolerance(cylinder.size()))?;
     // the rim is convex: its piece is taken away

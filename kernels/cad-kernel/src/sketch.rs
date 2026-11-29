@@ -1,14 +1,14 @@
 //! The solids and picks the cases share: a closed polygon as a profile, a rectangle and a rounded
 //! one, a block between two corners, the L-block, a ball cut by a level, a rounded plate, a
-//! capsule, a drilled block, a bent flange and a half pipe, a face picked by a point inside it,
-//! drafts about a plane a profile or a face does not start on, and a section swept along a path of
-//! straight runs mitred at its corners. Everything else a case builds with cad-kernel's own `build`
-//! functions.
+//! capsule, a drilled block, a bent flange, a half pipe and an elliptic prism, a face picked by a
+//! point inside it, drafts about a plane a profile or a face does not start on, and a section swept
+//! along a path of straight runs mitred at its corners. Everything else a case builds with
+//! cad-kernel's own `build` functions.
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, drafted, kept, offset, prism, revolve, sphere, Profile, ProfileEdge};
 use cad_kernel::defeature::deleted;
 use cad_kernel::fillet::roll;
-use cad_kernel::geom::{tolerance, Frame, Rigid, Surface, V};
+use cad_kernel::geom::{tolerance, tolerance_over, Curve, Frame, Rigid, Surface, V};
 use cad_kernel::query::{Located, Place};
 use cad_kernel::topo::Brep;
 use cad_kernel::util::space::{add, cross, distance, dot, norm, scale, sub, unit};
@@ -131,6 +131,16 @@ pub fn half_pipe() -> Result<Brep, String> {
     kept(&prism(&disc([0., 0., 0.], [0., 0., 1.], 5.), 0., 10.)?, [0., 0., 0.], [0., 1., 0.], 0.)
 }
 
+/// The prism on the ellipse of semi-axes `a` along x and `b` along y about the z axis, from z =
+/// `from` to `to`, its side named `side`: the floor's one edge the ellipse itself
+/// (`ProfileEdge::Exact` of `Curve::Ellipse`), so the side is closed round it.
+pub fn elliptic_prism(a: f64, b: f64, from: f64, to: f64) -> Result<Brep, String> {
+    let floor = Profile { origin: [0., 0., 0.], normal: [0., 0., 1.],
+                          loops: vec![vec![ProfileEdge::Exact(Curve::Ellipse(Frame::WORLD, a, b))]],
+                          names: vec![vec!["side".into()]] };
+    prism(&floor, from, to)
+}
+
 /// The block from the origin to (20, 20, 10) with a hole of radius 3 bored right through it along
 /// z, its axis the line x = `x`, y = 10.
 pub fn drilled(x: f64) -> Result<Brep, String> {
@@ -149,15 +159,19 @@ pub fn named(mut b: Brep) -> Brep {
 /// `b` with the edges through the points `at` rounded to `r`: every round rolled against `b` as it
 /// stands (`fillet::roll`, its faces named apart first, as a roll reads faces of one name as pieces
 /// of one face), then each piece filled into a concave edge or cut from a convex one in turn.
-pub fn rolled(b: &Brep, at: &[V], r: f64) -> Result<Brep, String> {
+pub fn rolled(b: &Brep, at: &[V], r: f64) -> Result<Brep, String> { rolled_within(b, at, r, 0.) }
+
+/// `rolled`, each round fitted and each Boolean with it made to `floor` (mm) at least, the part's
+/// own tolerance where that is more.
+pub fn rolled_within(b: &Brep, at: &[V], r: f64, floor: f64) -> Result<Brep, String> {
     let b = named(b.clone());
-    let tol = tolerance(b.size());
+    let tol = tolerance_over(b.size(), floor);
     let rounds = at.iter()
         .map(|&p| roll(&b, p, r, tol).map_err(|e| format!("the edge at {p:?}: {e}")))
         .collect::<Result<Vec<_>, String>>()?;
     rounds.iter().zip(at).try_fold(b.clone(), |part, (round, p)| {
         let op = if round.concave { Op::Union } else { Op::Cut };
-        combined(&part, &round.piece, op, 0.).map_err(|e| format!("the round at {p:?} applied: {e}"))
+        combined(&part, &round.piece, op, floor).map_err(|e| format!("the round at {p:?} applied: {e}"))
     })
 }
 

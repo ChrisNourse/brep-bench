@@ -10,11 +10,10 @@ const DEPTH: f64 = 8.;
 
 pub fn build() -> Result<Brep, String> {
     let plate = block([-12., -8., 0.], [12., 8., DEPTH])?;
-    // the drill on the ellipse at z = −1, running past both faces to z = 9
-    let below = Frame { o: [0., 0., -1.], ..Frame::WORLD };
-    let section = Profile { origin: below.o, normal: below.z,
-                            loops: vec![vec![ProfileEdge::Exact(Curve::Ellipse(below, 6., 3.))]],
+    // the drill on the ellipse, running past both faces from z = −1 to z = 9
+    let rim = ProfileEdge::Exact(Curve::Ellipse(Frame::WORLD, 6., 3.));
+    let section = Profile { origin: [0., 0., 0.], normal: [0., 0., 1.], loops: vec![vec![rim]],
                             names: Vec::new() };
-    let drill = prism(&section, 0., DEPTH + 2.)?;
+    let drill = prism(&section, -1., DEPTH + 1.)?;
     Ok(combined(&plate, &drill, Op::Cut, 0.)?)
 }
