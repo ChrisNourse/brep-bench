@@ -1,0 +1,27 @@
+[package]
+name = "brep-bench-workpiece"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "The brep-bench runner for Workpiece, and its implementation of the cases."
+publish = false
+
+# Workpiece is not on crates.io: its crates come from its repository, at a release tag or a commit,
+# exactly. The board says which (build.rs reads it), and moving to another is a change made here.
+[dependencies]
+workpiece-core = { git = "https://github.com/geop-cad/Workpiece", rev = "448dcb83b18f2ad38c8441cd125eb3fe2ab70ba4" }
+workpiece-boolean = { git = "https://github.com/geop-cad/Workpiece", rev = "448dcb83b18f2ad38c8441cd125eb3fe2ab70ba4" }
+workpiece-shape = { git = "https://github.com/geop-cad/Workpiece", rev = "448dcb83b18f2ad38c8441cd125eb3fe2ab70ba4" }
+workpiece-ops-basic-shapes = { git = "https://github.com/geop-cad/Workpiece", rev = "448dcb83b18f2ad38c8441cd125eb3fe2ab70ba4" }
+workpiece-ops-sketch = { git = "https://github.com/geop-cad/Workpiece", rev = "448dcb83b18f2ad38c8441cd125eb3fe2ab70ba4" }
+workpiece-ops-standard = { git = "https://github.com/geop-cad/Workpiece", rev = "448dcb83b18f2ad38c8441cd125eb3fe2ab70ba4" }
+workpiece-ops-surface = { git = "https://github.com/geop-cad/Workpiece", rev = "448dcb83b18f2ad38c8441cd125eb3fe2ab70ba4" }
+workpiece-ops-sweep = { git = "https://github.com/geop-cad/Workpiece", rev = "448dcb83b18f2ad38c8441cd125eb3fe2ab70ba4" }
+workpiece-ops-step = { git = "https://github.com/geop-cad/Workpiece", rev = "448dcb83b18f2ad38c8441cd125eb3fe2ab70ba4" }
+anyhow = "1.0.104"
+glam = "0.34.3"
+libm = "0.2.16"
+
+[profile.release]
+debug = 0
+

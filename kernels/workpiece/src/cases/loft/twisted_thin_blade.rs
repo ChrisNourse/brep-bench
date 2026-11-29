@@ -1,0 +1,39 @@
+//! A thin flat blade twisted through a whole turn: a solid lofted through one thin rectangle,
+//! turned steadily as it rises, its four corners running along four helical guides.
+use crate::prelude::*;
+use workpiece_core::math::Point2;
+use workpiece_core::world::topo::Curve3;
+use workpiece_shape::swept::{Outline, polygon, swept};
+
+pub fn build(_: &mut Scene) -> Built {
+    let up = |height: f64,
+              sides: Vec<(usize, Vec<f64>, usize)>,
+              at: &dyn Fn(f64) -> Vec<(Point2, f64)>| {
+        let path = Curve3::line(Point3::ZERO, Point3::new(0.0, 0.0, height))
+            .map_err(|e| Grade::Crashed(format!("setup: {e}")))?;
+        swept(
+            "loft",
+            &Outline { sides, at },
+            &path,
+            (0.0, 1.0),
+            Point3::Y,
+            60.0,
+        )
+        .map_err(|why| Grade::Refused(format!("{why:#}")))
+    };
+    let lines = |n: usize| vec![(1, vec![0.0, 0.0, 1.0, 1.0], 2); n];
+    // A rectangle of half sides `a` and `b`, turned by `angle`.
+    let turned = |a: f64, b: f64, angle: f64| {
+        let turn = |p: Point2| from_angle(angle).rotate(p);
+        polygon(&[
+            turn(Point2::new(-a, -b)),
+            turn(Point2::new(a, -b)),
+            turn(Point2::new(a, b)),
+            turn(Point2::new(-a, b)),
+        ])
+        .1
+    };
+    up(60.0, lines(4), &|f| {
+        turned(20.0, 0.2, (360.0 * f).to_radians())
+    })
+}

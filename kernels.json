@@ -368,6 +368,19 @@
       "source": "kernels/anvilcad/src/cases/{category}/{name_snake}.rs",
       "step": true,
       "binary": ["kernels/anvilcad/target/release/brep-bench-anvilcad"]
+    },
+    {
+      "name": "workpiece",
+      "kernel": "https://github.com/geop-cad/Workpiece",
+      "license": "MIT OR Apache-2.0",
+      "backend": "Rust",
+      "frontend": "Rust (workpiece-boolean and workpiece-shape, its kernel, and the operations of its editor)",
+      "build": ["cargo", "build", "--release", "--manifest-path", "kernels/workpiece/Cargo.toml"],
+      "command": ["kernels/workpiece/target/release/brep-bench-workpiece"],
+      "version": ["kernels/workpiece/target/release/brep-bench-workpiece", "--version"],
+      "source": "kernels/workpiece/src/cases/{category}/{name_snake}.rs",
+      "step": true,
+      "binary": ["kernels/workpiece/target/release/brep-bench-workpiece"]
     }
   ]
 }
