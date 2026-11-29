@@ -13,5 +13,6 @@ pub fn build(_: &mut Scene) -> Built {
         &|i, j| 4.0 + ((3 * i + 5 * j) % 7) as f64,
         None,
     )?;
-    handmade(hand::under(top))
+    // Everything straight under the top, down to the floor at z = 0.
+    block_under(&top)
 }

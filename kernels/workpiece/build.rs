@@ -6,7 +6,7 @@
 //! table from case id to its `build`. Adding a case is adding its file.
 //!
 //! It also sets `KERNEL_VERSION` to the release of Workpiece this runner is built on: the tag its
-//! crates come from in `Cargo.toml`.
+//! crates come from in `Cargo.toml`, or the commit (its first 12 digits) where they come from one.
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
@@ -61,11 +61,19 @@ fn main() {
 
     println!("cargo:rerun-if-changed=Cargo.toml");
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap_or_default();
-    let version = manifest
+    let line = manifest
         .lines()
         .find(|l| l.starts_with("workpiece-core"))
-        .and_then(|l| l.split("tag = \"").nth(1))
-        .and_then(|t| t.split('"').next())
-        .map_or("unknown", |t| t.trim_start_matches('v'));
+        .unwrap_or_default();
+    let field = |name: &str| {
+        line.split(&format!("{name} = \""))
+            .nth(1)
+            .and_then(|t| t.split('"').next())
+    };
+    let version = match (field("tag"), field("rev")) {
+        (Some(tag), _) => tag.trim_start_matches('v').to_owned(),
+        (None, Some(rev)) => format!("commit {}", &rev[..rev.len().min(12)]),
+        (None, None) => "unknown".to_owned(),
+    };
     println!("cargo:rustc-env=KERNEL_VERSION={version}");
 }

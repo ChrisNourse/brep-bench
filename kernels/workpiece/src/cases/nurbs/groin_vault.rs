@@ -4,6 +4,6 @@ use crate::prelude::*;
 
 pub fn build(_: &mut Scene) -> Built {
     let first = barrel_vault()?;
-    let second = handmade(first.moved(&|p| Point3::new(-p.y, p.x, p.z)))?;
+    let second = made(first.moved(&|p| Point3::new(-p.y, p.x, p.z)))?;
     apply(Op::Intersect, &first, &second)
 }

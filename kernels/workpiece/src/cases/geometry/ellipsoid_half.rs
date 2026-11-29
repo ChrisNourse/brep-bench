@@ -9,7 +9,7 @@ pub fn build(s: &mut Scene) -> Built {
     // `solid` stretched along x, y and z about the origin.
     let stretched = |solid: &Solid, by: [f64; 3]| {
         let most = by.into_iter().fold(1.0, f64::max);
-        handmade(solid.mapped(&|p| p * Point3::from_array(by), false, most))
+        made(solid.mapped(&|p| p * Point3::from_array(by), false, most))
     };
     let whole = stretched(&ball(s, [0.0; 3], 1.0, ID)?, [6.0, 4.0, 3.0])?;
     let below = block(s, [-far, -far, -far], [far, far, 0.0])?;

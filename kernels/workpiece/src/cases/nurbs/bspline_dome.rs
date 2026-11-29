@@ -23,5 +23,6 @@ pub fn build(_: &mut Scene) -> Built {
         &|i, j| heights[i][j],
         None,
     )?;
-    handmade(hand::under(top))
+    // Everything straight under the top, down to the floor at z = 0.
+    block_under(&top)
 }
