@@ -667,9 +667,7 @@ def reference_section(en, exp):
                    "it</th></tr>" + "".join(
                        f"<tr><td>{k}</td><td>{exp[k]['value']:.10g}</td></tr>"
                        for k in KEYS if k in exp) + "</table></div>")
-    facts = [(kind, f"<a href='{href}' download>{e(name)}</a> "
-                    f"<span class=muted>{size_text(mb)}</span>")
-             for kind, name, href, mb in en["files"]]
+    facts = [(kind, download(href, mb, e(name))) for kind, name, href, mb in en["files"]]
     if en["made"]:
         facts += step_facts({"outcome": "pass", "step": en["made"]}, True, None)
     out.append("<table class=facts>" + "".join(
@@ -753,8 +751,8 @@ def step_facts(row, writes, faces):
     verdict = step_verdict(row, writes)
     made = row.get("step") or {}
     if verdict in ("refused", "failed", "unrun"):
-        why = made.get("refused") or made.get("error") or STEP_VERDICTS[verdict][2]
-        return [("STEP", f"{step_badge(verdict)} <span class=muted>{e(why)}</span>")]
+        return [("STEP", f"{step_badge(verdict)} <span class=muted>"
+                         f"{e(no_step(row, writes))}</span>")]
     form = f"{step_badge(verdict)} {e(FORMS.get(made['form'], made['form']))}"
     if made.get("schema"):
         form += f" <span class=muted>{e(made['schema'])}</span>"
@@ -821,46 +819,61 @@ def mb_of(size):
     return size_text(size / 1e6)
 
 
-def step_size(kept):
-    """A STEP file's size, as a result's `files` records it (run.py's `keep_step`)."""
-    return f"{mb_of(kept['bytes'])}, {mb_of(kept['gzipped'])} gzipped"
+def download(href, mb, name="download"):
+    """A file to download, and its size."""
+    return f"<a href='{href}' download>{name}</a> <span class=muted>{size_text(mb)}</span>"
+
+
+def dropped(record):
+    """A STEP's make-up or a mesh's check (`row["step"]`, `row["mesh"]`) where the run recorded
+    its file as too large to keep (run.py's `keep_step` and `keep_mesh`), else None."""
+    return record if record and record.get("kept") is False else None
+
+
+def too_large(record):
+    """A file too large to keep (`dropped`), its size and the most the site keeps, in words."""
+    if "gzipped" in record:
+        return (f"{mb_of(record['bytes'])}, {mb_of(record['gzipped'])} gzipped; the site keeps "
+                f"up to {megabytes_text(STEP_KEPT / 1e6)} gzipped")
+    return f"{mb_of(record['bytes'])}; the site keeps up to {megabytes_text(STL_KEPT / 1e6)}"
+
+
+def no_step(row, writes):
+    """Why a result that built a solid has no STEP file, as its STEP facts say it: its kernel
+    cannot write STEP or has not been set up to, its writer refused, or the runner failed; None
+    where it wrote one."""
+    if writes is not True:
+        return step_kernel(writes)
+    verdict = step_verdict(row, writes)
+    if verdict in ("refused", "failed", "unrun"):
+        made = row.get("step") or {}
+        return made.get("refused") or made.get("error") or STEP_VERDICTS[verdict][2]
+    return None
 
 
 def unshown(en):
     """Why the viewer shows an entry's triangles and not its STEP file, or shows no solid at all,
-    in a sentence; None where its STEP file is shown, or it built nothing to show. From the sizes
-    the run recorded (a result's `files`, run.py's `keep_step` and `keep_mesh`): a STEP file over
-    STEP_KEPT once gzipped is deleted, and an STL over STL_KEPT is not kept."""
+    in a sentence; None where its STEP file is shown, or it built nothing to show, or nothing
+    recorded says why."""
     row = en["row"]
     if en["step"] or not row or row["outcome"] not in BUILT:
         return None
-    files = row.get("files") or {}
-    made = row.get("step") or {}
-    step_file, stl_file = files.get("step"), files.get("stl")
-    if step_file and not step_file["kept"]:
-        reason = (f"Its STEP file was too large to keep ({step_size(step_file)}; the site keeps "
-                  f"up to {STEP_KEPT / 1e6:g} MB gzipped) and was deleted")
-    elif en["writes"] is True and made.get("faces"):
-        # a run before the sizes were recorded: a STEP of faces is gone only for its size
-        reason = (f"Its STEP file was too large to keep (the site keeps up to "
-                  f"{STEP_KEPT / 1e6:g} MB gzipped) and was deleted")
-    elif en["writes"] is not True:
-        reason = "Its kernel writes no STEP"
-    elif made.get("refused"):
-        reason = "Its kernel's STEP writer declined this solid"
-    elif made.get("error"):
-        reason = "Its runner wrote no STEP"
+    step_gone, stl_gone = dropped(row.get("step")), dropped(row.get("mesh"))
+    missing = no_step(row, en["writes"])
+    if step_gone:
+        reason = f"Its STEP file was too large to keep ({too_large(step_gone)}) and was deleted"
+    elif missing:
+        reason = f"It has no STEP file ({missing})"
     else:
-        reason = "Its STEP file has no faces to draw"
+        return None
     if en["stl"]:
         whose = ("the triangles Open CASCADE made from it" if row.get("measured") == "step"
                  else "its runner's own triangles")
         return f"{reason}, so {whose} are shown instead."
-    if stl_file and not stl_file["kept"]:
-        also = " as well" if reason.startswith("Its STEP file was too large") else ""
+    if stl_gone:
+        also = " as well" if step_gone else ""
         return (f"{reason}, and its triangles were too large to keep{also} "
-                f"({mb_of(stl_file['bytes'])}; the site keeps up to {STL_KEPT / 1e6:g} MB), so "
-                "no solid is shown.")
+                f"({too_large(stl_gone)}), so no solid is shown.")
     return None
 
 
@@ -944,24 +957,13 @@ def entry(en, exp):
                       + "; ".join(f"I<sub>{a}</sub> {inertia[i][j]:.6g}" for a, i, j in
                                   (("xx", 0, 0), ("yy", 1, 1), ("zz", 2, 2), ("xy", 0, 1),
                                    ("yz", 1, 2), ("zx", 2, 0)))))
-    files = (row or {}).get("files") or {}
-    if en["stl"]:
-        facts.append(("STL", f"<a href='{en['stl']}' download>download</a> "
-                             f"<span class=muted>{size_text(en['mb'])}</span>"))
-    elif files.get("stl") and not files["stl"]["kept"]:
-        facts.append(("STL", f"<span class=muted>too large to keep: "
-                             f"{mb_of(files['stl']['bytes'])} (the site keeps up to "
-                             f"{STL_KEPT / 1e6:g} MB)</span>"))
-    if en["step"]:
-        size = (step_size(files["step"]) if files.get("step")
-                else f"{size_text(en['step_mb'])} gzipped" if en["step"].endswith(".gz")
-                else size_text(en["step_mb"]))
-        facts.append(("STEP file", f"<a href='{en['step']}' download>download</a> "
-                                   f"<span class=muted>{size}</span>"))
-    elif files.get("step") and not files["step"]["kept"]:
-        facts.append(("STEP file", f"<span class=muted>too large to keep, deleted: "
-                                   f"{step_size(files['step'])} (the site keeps up to "
-                                   f"{STEP_KEPT / 1e6:g} MB gzipped)</span>"))
+    for kind, href, mb, record, gone in (("STL", en["stl"], en["mb"], m, "too large to keep"),
+                                         ("STEP file", en["step"], en["step_mb"],
+                                          (row or {}).get("step"), "too large to keep, deleted")):
+        if href:
+            facts.append((kind, download(href, mb)))
+        elif dropped(record):
+            facts.append((kind, f"<span class=muted>{gone}: {too_large(record)}</span>"))
     facts += step_facts(row, en["writes"], faces)
     if facts:
         out.append("<table class=facts>" + "".join(
@@ -984,8 +986,9 @@ def entry(en, exp):
 
 # shows the entry picked, by a click on the table of entries or the buttons, or the address's
 # #k=NAME, else the table's default; marks it picked (aria-current) and tells the viewer its
-# triangles and its STEP file (an `entry` event, its detail {src, step, why}, each a path or '',
-# and `why` the sentence saying why its triangles are shown, `unshown`'s, or '')
+# triangles and its STEP file (an `entry` event, its detail the entry's data: {k, src, step, why},
+# `src` and `step` each a path or '', `why` the sentence saying why its triangles are shown,
+# `unshown`'s, or '')
 PICK = """<script>
 (() => {
   const entries = [...document.querySelectorAll('section.entry')];
@@ -998,7 +1001,7 @@ PICK = """<script>
     for (const m of marks) m.setAttribute('aria-current', String(m.dataset.k === k));
     if (view) view.hidden = !entry.dataset.src && !entry.dataset.step;
     document.dispatchEvent(new CustomEvent('entry', {
-      detail: { src: entry.dataset.src, step: entry.dataset.step, why: entry.dataset.why } }));
+      detail: { ...entry.dataset } }));
     return true;
   }
   const asked = () => new URLSearchParams(location.hash.slice(1)).get('k');
@@ -1478,7 +1481,8 @@ function buildFaces(src) {
 // what the viewer shows: the entry's STEP file, its faces by surface (`faces`), or only where it
 // has none (its `why` says why: its kernel wrote none, or it was too large to keep), or Open
 // CASCADE cannot read it, its triangles (`mesh`)
-let entry = { src: '', step: '', why: '' };
+const NONE = { src: '', step: '', why: '' };
+let entry = NONE;
 const legend = document.getElementById('kinds');
 const meshNote = document.getElementById('mesh-note');
 const meshWhy = document.getElementById('mesh-why');
@@ -1632,7 +1636,7 @@ function frame() {
 // others are picked, so they can be compared; nothing is drawn while the viewer is hidden
 let fitted = false;
 function picked(detail) {
-  entry = detail || { src: '', step: '', why: '' };
+  entry = detail || NONE;
   const any = entry.src || entry.step;
   renderer.setAnimationLoop(any ? frame : null);
   overlay();
@@ -1645,7 +1649,7 @@ new ResizeObserver(resize).observe(canvas);
 resize();
 // this module runs after the other script has picked the first entry
 const first = document.querySelector('section.entry:not([hidden])');
-picked(first && { src: first.dataset.src, step: first.dataset.step, why: first.dataset.why });
+picked(first && { ...first.dataset });
 </script>"""
 
 
