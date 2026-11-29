@@ -5,18 +5,18 @@
 //! surface of constant slope 45° between the spline's inner parallel curve at distance 1 on the top
 //! and the spline at z = 5 on the side.
 //!
-//! Refused, by the kernel: "`side` (extrusion) has no offset read yet, so no ball rolls on it:
-//! planes, cylinders, cones, spheres, tori and B-spline sheets are rounded". cad-kernel's chamfer
-//! of a solid's edge, `fillet::flat_along`, reads each leg where one face meets the other face's
-//! surface offset by the leg, and the side of a `prism` over a spline is an extrusion, whose offset
-//! the kernel does not read. Made a B-spline sheet instead (the spline's net carried up, sewn to
-//! its ends) it is refused all the same, as "the flat of `side` with `` is wider than a face
-//! holds": `flat_along`'s leg is read by `Surface::offset`, which has an offset in closed form for
-//! a plane, a cylinder, a cone, a sphere and a torus only, none for a sheet. Nor is there another
-//! road: `build::drafted` (a 45° draft from z = 5 would be this chamfer) and `build::offset`
-//! refuse a spline, and the solid a 90° cone sweeps with its tip riding the spline at z = 5
-//! (`swept::closed::cut_from` along `trajectory::Along`) is refused by the sweep's own judge
-//! (`Unbuilt::Wrong`).
+//! Refused, by the kernel: "the meeting of `side` with `near` does not close". `fillet::flat_along`
+//! reads each leg where one face meets the other's offset by the leg (a spline extrusion's offset
+//! is read now), but a flat runs whole round a loop no vertex stops only where the faces' meeting
+//! has a period, and the plane across the sweep meets the side on the profile's own B-spline,
+//! whose parameter stops at its seam (`Curve::period` is none for a B-spline, closed or not). Read
+//! as a closed trace instead, the meeting runs round, but the side swept from the spline has no
+//! period either, so the flat's strip on it cannot be seamed where its loop winds round. The
+//! ellipse of `elliptic-cylinder-rim` passes as the kernel's exact `Curve::Ellipse`; a bean has
+//! no such curve. Nor is there another road: `build::drafted` (a 45° draft from z = 5 would be
+//! this chamfer) and `build::offset` refuse a spline, and the solid a 90° cone sweeps with its tip
+//! riding the spline at z = 5 (`swept::closed::cut_from` along `trajectory::Along`) is refused by
+//! the sweep's own judge (`Unbuilt::Wrong`).
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{prism, Profile, ProfileEdge};
 use cad_kernel::fillet::flat_along;
