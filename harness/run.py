@@ -533,6 +533,10 @@ def grade_step(case, measured):
 STEP_KEPT = 10_000_000
 # what a kept STEP file's name ends in
 STEP_SUFFIX = ".step.gz"
+# the largest STL file kept for the viewer and the drawings, in bytes (binary STL, 50 bytes a
+# triangle: half a million triangles); a mesh larger is checked and graded all the same, but not
+# kept, and its case page shows no solid where there is no STEP file to show either
+STL_KEPT = 25_000_000
 
 
 def keep_file(path, keep):
@@ -541,17 +545,28 @@ def keep_file(path, keep):
 
 
 def keep_step(path, keep):
-    """Keep the STEP file `path` gzipped as `keep` where it zips to no more than STEP_KEPT bytes;
-    whether it was kept. The archive names no file and no time, so the same STEP zips to the same
-    bytes."""
+    """Keep the STEP file `path` gzipped as `keep` where it zips to no more than STEP_KEPT bytes:
+    its size, gzipped and not, and whether it was kept, which the result keeps with the STEP's
+    make-up and the case page says (`bytes`, `gzipped`, `kept`). The archive names no file and
+    no time, so the same STEP zips to the same bytes."""
     os.makedirs(os.path.dirname(keep), exist_ok=True)
     with open(path, "rb") as f, open(keep, "wb") as raw:
         with gzip.GzipFile(filename="", mode="wb", compresslevel=9, fileobj=raw, mtime=0) as g:
             shutil.copyfileobj(f, g, 1 << 20)
-    if os.path.getsize(keep) <= STEP_KEPT:
-        return True
-    os.remove(keep)
-    return False
+    gzipped = os.path.getsize(keep)
+    if gzipped > STEP_KEPT:
+        os.remove(keep)
+    return {"bytes": os.path.getsize(path), "gzipped": gzipped, "kept": gzipped <= STEP_KEPT}
+
+
+def keep_mesh(path, keep):
+    """Keep the STL file `path` as `keep` where it is no more than STL_KEPT bytes: its size and
+    whether it was kept, which the result keeps with the mesh's check and the case page says
+    (`bytes`, `kept`)."""
+    size = os.path.getsize(path)
+    if size <= STL_KEPT:
+        keep_file(path, keep)
+    return {"bytes": size, "kept": size <= STL_KEPT}
 
 
 def graded(case, ran, out_stl, keep, timeout):
@@ -571,7 +586,7 @@ def graded(case, ran, out_stl, keep, timeout):
         except (ValueError, OSError) as e:
             return "wrong", f"unreadable STL: {e}", reply, None
         # kept for the drawings and the viewer (results/meshes, not committed)
-        keep_file(out_stl, keep)
+        mesh.update(keep_mesh(out_stl, keep))
     return (*grade(case, reply, mesh), reply, mesh)
 
 
@@ -607,7 +622,7 @@ def first_run(command, case, timeout, keep, kept_step, writes_step, work):
         except (ValueError, OSError) as e:
             return First("wrong", f"its STEP cannot be read: {e}", None, None, ran,
                          {"error": f"unreadable STEP: {e}"}, None)
-        keep_step(out_step, kept_step)
+        made.update(keep_step(out_step, kept_step))
         verdict = step.verdict(made)
         if verdict in NOT_A_SOLID:
             return First("wrong", NOT_A_SOLID[verdict], None, None, ran, made, None)
@@ -645,7 +660,7 @@ def settle(command, case, timeout, keep, made, pending, measured):
         if os.path.exists(pictured):
             try:
                 mesh = stl.check(stl.read(pictured))
-                keep_file(pictured, keep)
+                mesh.update(keep_mesh(pictured, keep))
             except (ValueError, OSError):
                 mesh = None
         measures = {k: v for k, v in measured.items() if k not in ("by_surface", "by_seam")}

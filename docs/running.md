@@ -71,7 +71,10 @@ its line. The file
 is kept beside the triangles, gzipped, as `results/meshes/<kernel>/<case>.step.gz`, for the case
 page's viewer (which unzips it), if it zips to no more than 10 MB: a faceted solid's can run to
 tens of megabytes even so (`python3
-harness/step.py FILE` prints the make-up and its verdict for any STEP file). Each
+harness/step.py FILE` prints the make-up and its verdict for any STEP file). The triangles are
+kept if they are no more than 25 MB (half a million triangles). Each result records the sizes beside
+what it keeps of each file: `bytes`, `gzipped` and `kept` in its `step`, `bytes` and `kept` in its
+`mesh`, so the case page can say that a file was too large to keep, and how large it was. Each
 result file also records its machine and the size of the kernel's binary, as `binary` in
 `kernels.json` names it.
 

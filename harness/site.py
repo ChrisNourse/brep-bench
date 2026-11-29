@@ -30,7 +30,7 @@ import step  # noqa: E402
 from highlight import highlight, loc  # noqa: E402
 import likeness  # noqa: E402
 import markdown  # noqa: E402
-from run import FROM_MESH, STEP_SUFFIX, keep_file  # noqa: E402
+from run import FROM_MESH, STEP_KEPT, STEP_SUFFIX, STL_KEPT, keep_file  # noqa: E402
 from suite import ROOT, cases as read_cases, kernels as read_kernels, source  # noqa: E402
 SITE = os.path.join(ROOT, "site")
 REPO = "https://github.com/bmander/brep-bench"
@@ -444,12 +444,13 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
         # its STEP file, what the viewer shows where the run kept it (run.py's STEP_KEPT),
         # gzipped, or unzipped as a run before STEP_SUFFIX kept it; its triangles are shown only
         # where there is none, or it cannot be read
-        step_href = None
+        step_href = step_mb = None
         kept = [x for x in (STEP_SUFFIX, ".step") if os.path.exists(stl[:-len(".stl")] + x)]
         if row and (row.get("step") or {}).get("faces") and kept:
             keep_file(stl[:-len(".stl")] + kept[0],
                       os.path.join(SITE, "meshes", name, cid + kept[0]))
             step_href = f"{up}meshes/{e(name)}/{e(cid)}{kept[0]}"
+            step_mb = os.path.getsize(stl[:-len(".stl")] + kept[0]) / 1e6
         src = source(registry.get(name, {}), cid)
         code = None
         if src and os.path.exists(src):
@@ -460,7 +461,8 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
         neat = r["elegance"].get(cid)
         facets = r["faceted"].get(cid)
         entries.append({"name": name, "row": row, "outcome": o, "stl": href, "mb": mb,
-                        "step": step_href, "writes": registry.get(name, {}).get("step"),
+                        "step": step_href, "step_mb": step_mb,
+                        "writes": registry.get(name, {}).get("step"),
                         "wa": wa,
                         "neat": neat, "facets": facets, "src": src, "code": code,
                         "loc": None if code is None else loc(code, src),
@@ -556,8 +558,9 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
             f"<span class=muted>{e(en['label'])}</span></button>" for en in entries) + "</div>")
         if has_view:
             # what the viewer draws: the entry's B-rep, its STEP file's faces, each colored by its
-            # surface, its edges drawn between them; only where it has no STEP file to show, or
-            # the file cannot be read, its runner's triangles instead
+            # surface, its edges drawn between them; only where it has no STEP file to show (its
+            # kernel wrote none, or it was too large to keep: `unshown` says which), or the file
+            # cannot be read, its triangles instead
             out.append("<div id=view hidden" + (f" data-reference='{ref_en['stl']}'" if ref_en
                                                 else "") + "><div class=stage><canvas id=viewer></canvas>"
                        # turning while the solid is read and meshed (and while the viewer's
@@ -664,9 +667,7 @@ def reference_section(en, exp):
                    "it</th></tr>" + "".join(
                        f"<tr><td>{k}</td><td>{exp[k]['value']:.10g}</td></tr>"
                        for k in KEYS if k in exp) + "</table></div>")
-    facts = [(kind, f"<a href='{href}' download>{e(name)}</a> "
-                    f"<span class=muted>{size_text(mb)}</span>")
-             for kind, name, href, mb in en["files"]]
+    facts = [(kind, download(href, mb, e(name))) for kind, name, href, mb in en["files"]]
     if en["made"]:
         facts += step_facts({"outcome": "pass", "step": en["made"]}, True, None)
     out.append("<table class=facts>" + "".join(
@@ -750,8 +751,8 @@ def step_facts(row, writes, faces):
     verdict = step_verdict(row, writes)
     made = row.get("step") or {}
     if verdict in ("refused", "failed", "unrun"):
-        why = made.get("refused") or made.get("error") or STEP_VERDICTS[verdict][2]
-        return [("STEP", f"{step_badge(verdict)} <span class=muted>{e(why)}</span>")]
+        return [("STEP", f"{step_badge(verdict)} <span class=muted>"
+                         f"{e(no_step(row, writes))}</span>")]
     form = f"{step_badge(verdict)} {e(FORMS.get(made['form'], made['form']))}"
     if made.get("schema"):
         form += f" <span class=muted>{e(made['schema'])}</span>"
@@ -814,16 +815,81 @@ MEANS = {
 }
 
 
+def mb_of(size):
+    return size_text(size / 1e6)
+
+
+def download(href, mb, name="download"):
+    """A file to download, and its size."""
+    return f"<a href='{href}' download>{name}</a> <span class=muted>{size_text(mb)}</span>"
+
+
+def dropped(record):
+    """A STEP's make-up or a mesh's check (`row["step"]`, `row["mesh"]`) where the run recorded
+    its file as too large to keep (run.py's `keep_step` and `keep_mesh`), else None."""
+    return record if record and record.get("kept") is False else None
+
+
+def too_large(record):
+    """A file too large to keep (`dropped`), its size and the most the site keeps, in words."""
+    if "gzipped" in record:
+        return (f"{mb_of(record['bytes'])}, {mb_of(record['gzipped'])} gzipped; the site keeps "
+                f"up to {megabytes_text(STEP_KEPT / 1e6)} gzipped")
+    return f"{mb_of(record['bytes'])}; the site keeps up to {megabytes_text(STL_KEPT / 1e6)}"
+
+
+def no_step(row, writes):
+    """Why a result that built a solid has no STEP file, as its STEP facts say it: its kernel
+    cannot write STEP or has not been set up to, its writer refused, or the runner failed; None
+    where it wrote one."""
+    if writes is not True:
+        return step_kernel(writes)
+    verdict = step_verdict(row, writes)
+    if verdict in ("refused", "failed", "unrun"):
+        made = row.get("step") or {}
+        return made.get("refused") or made.get("error") or STEP_VERDICTS[verdict][2]
+    return None
+
+
+def unshown(en):
+    """Why the viewer shows an entry's triangles and not its STEP file, or shows no solid at all,
+    in a sentence; None where its STEP file is shown, or it built nothing to show, or nothing
+    recorded says why."""
+    row = en["row"]
+    if en["step"] or not row or row["outcome"] not in BUILT:
+        return None
+    step_gone, stl_gone = dropped(row.get("step")), dropped(row.get("mesh"))
+    missing = no_step(row, en["writes"])
+    if step_gone:
+        reason = f"Its STEP file was too large to keep ({too_large(step_gone)}) and was deleted"
+    elif missing:
+        reason = f"It has no STEP file ({missing})"
+    else:
+        return None
+    if en["stl"]:
+        whose = ("the triangles Open CASCADE made from it" if row.get("measured") == "step"
+                 else "its runner's own triangles")
+        return f"{reason}, so {whose} are shown instead."
+    if stl_gone:
+        also = " as well" if step_gone else ""
+        return (f"{reason}, and its triangles were too large to keep{also} "
+                f"({too_large(stl_gone)}), so no solid is shown.")
+    return None
+
+
 def entry(en, exp):
     """One kernel's entry for a case, as HTML, hidden: the page's script shows the one picked.
-    Its solid (its STEP file, else its triangles) is drawn by the page's one viewer, above it."""
+    Its solid (its STEP file, else its triangles) is drawn by the page's one viewer, above it,
+    which says why where it shows its triangles (`data-why`, `unshown`)."""
     e = html.escape
     name, row, o = en["name"], en["row"], en["outcome"]
+    why_shown = unshown(en)
     out = [f"<section class=entry data-k='{e(name)}' data-src='{en['stl'] or ''}' "
-           f"data-step='{en['step'] or ''}' hidden "
+           f"data-step='{en['step'] or ''}' data-why='{e(why_shown or '')}' hidden "
            f"aria-label='{e(name)}'>"]
     if not en["stl"] and not en["step"]:
-        out.append(f"<div class='muted nomesh'>{e(name)} left no solid to show.</div>")
+        out.append(f"<div class='muted nomesh'>{e(why_shown or f'{name} left no solid to show.')}"
+                   "</div>")
 
     out.append("<h3>Time</h3>")
     out.append(f"<p>{spent(en, 'seconds', seconds_text)}; CPU time "
@@ -891,9 +957,13 @@ def entry(en, exp):
                       + "; ".join(f"I<sub>{a}</sub> {inertia[i][j]:.6g}" for a, i, j in
                                   (("xx", 0, 0), ("yy", 1, 1), ("zz", 2, 2), ("xy", 0, 1),
                                    ("yz", 1, 2), ("zx", 2, 0)))))
-    if en["stl"]:
-        facts.append(("STL", f"<a href='{en['stl']}' download>download</a> "
-                             f"<span class=muted>{size_text(en['mb'])}</span>"))
+    for kind, href, mb, record, gone in (("STL", en["stl"], en["mb"], m, "too large to keep"),
+                                         ("STEP file", en["step"], en["step_mb"],
+                                          (row or {}).get("step"), "too large to keep, deleted")):
+        if href:
+            facts.append((kind, download(href, mb)))
+        elif dropped(record):
+            facts.append((kind, f"<span class=muted>{gone}: {too_large(record)}</span>"))
     facts += step_facts(row, en["writes"], faces)
     if facts:
         out.append("<table class=facts>" + "".join(
@@ -916,7 +986,9 @@ def entry(en, exp):
 
 # shows the entry picked, by a click on the table of entries or the buttons, or the address's
 # #k=NAME, else the table's default; marks it picked (aria-current) and tells the viewer its
-# triangles and its STEP file (an `entry` event, its detail {src, step}, each a path or '')
+# triangles and its STEP file (an `entry` event, its detail the entry's data: {k, src, step, why},
+# `src` and `step` each a path or '', `why` the sentence saying why its triangles are shown,
+# `unshown`'s, or '')
 PICK = """<script>
 (() => {
   const entries = [...document.querySelectorAll('section.entry')];
@@ -929,7 +1001,7 @@ PICK = """<script>
     for (const m of marks) m.setAttribute('aria-current', String(m.dataset.k === k));
     if (view) view.hidden = !entry.dataset.src && !entry.dataset.step;
     document.dispatchEvent(new CustomEvent('entry', {
-      detail: { src: entry.dataset.src, step: entry.dataset.step } }));
+      detail: { ...entry.dataset } }));
     return true;
   }
   const asked = () => new URLSearchParams(location.hash.slice(1)).get('k');
@@ -1407,8 +1479,10 @@ function buildFaces(src) {
 }
 
 // what the viewer shows: the entry's STEP file, its faces by surface (`faces`), or only where it
-// has none, or Open CASCADE cannot read it, its runner's triangles (`mesh`)
-let entry = { src: '', step: '' };
+// has none (its `why` says why: its kernel wrote none, or it was too large to keep), or Open
+// CASCADE cannot read it, its triangles (`mesh`)
+const NONE = { src: '', step: '', why: '' };
+let entry = NONE;
 const legend = document.getElementById('kinds');
 const meshNote = document.getElementById('mesh-note');
 const meshWhy = document.getElementById('mesh-why');
@@ -1526,7 +1600,7 @@ function show(fit) {
   const current = entry;
   wanted = current;
   if (!current.step) {
-    showMesh(current, "It has no STEP file to show: its runner's triangles instead.", fit);
+    showMesh(current, current.why || 'It has no STEP file, so its triangles are shown.', fit);
     return;
   }
   marks('faces');
@@ -1541,10 +1615,11 @@ function show(fit) {
   }, (error) => {
     if (current !== wanted) return;
     if (current.src) {
-      showMesh(current, `The STEP file could not be shown (${error.message}): its runner's `
-        + 'triangles instead.', fit);
+      showMesh(current, `Open CASCADE could not read its STEP file in the browser `
+        + `(${error.message}), so its triangles are shown instead.`, fit);
     } else {
-      facesNote.textContent = `The STEP file could not be shown: ${error.message}.`;
+      facesNote.textContent = `Open CASCADE could not read its STEP file in the browser: `
+        + `${error.message}.`;
       loading(false);
     }
   });
@@ -1561,7 +1636,7 @@ function frame() {
 // others are picked, so they can be compared; nothing is drawn while the viewer is hidden
 let fitted = false;
 function picked(detail) {
-  entry = detail || { src: '', step: '' };
+  entry = detail || NONE;
   const any = entry.src || entry.step;
   renderer.setAnimationLoop(any ? frame : null);
   overlay();
@@ -1574,7 +1649,7 @@ new ResizeObserver(resize).observe(canvas);
 resize();
 // this module runs after the other script has picked the first entry
 const first = document.querySelector('section.entry:not([hidden])');
-picked(first && { src: first.dataset.src, step: first.dataset.step });
+picked(first && { ...first.dataset });
 </script>"""
 
 

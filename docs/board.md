@@ -41,12 +41,14 @@ descending, then back to the order drawn, with blank cells last. It has:
   control points, joined in rows along u and along v and faint where the solid hides them, with
   how many surfaces, control points and patches (knot spans) there are, the largest, and whether
   any is rational; only where it has no STEP file to show (its kernel writes none,
-  or the file, gzipped, is larger than 10 MB) or the file cannot be read, its runner's triangles instead,
-  with any open edges of the mesh marked in red;
+  or the file, gzipped, was larger than 10 MB and deleted) or the file cannot be read, its triangles
+  instead (Open CASCADE's of the file, or its runner's own), with a sentence saying which and why,
+  and with any open edges of the mesh marked in red; and where its triangles were too large to keep
+  as well (over 25 MB), no solid, and a sentence saying so;
   its time (the solid built and written as STEP, not meshed; see
   [SPEC.md](../SPEC.md#step-is-the-answer)); its notes (why it failed, what it works around, what makes it elegant); its data (its measures against the
-  expected ones, which other kernels it agrees with, its faces, its mesh and its STL to download,
-  and its STEP: its verdict (below) and what its STEP file says the solid is made of: whether it
+  expected ones, which other kernels it agrees with, its faces, its mesh, its STL and its STEP
+  file to download with their sizes (or, where one was too large to keep, its size), and its STEP: its verdict (below) and what its STEP file says the solid is made of: whether it
   is a B-rep of faces on surfaces, a faceted B-rep or triangles, its faces by surface, its edges
   by curve, its topology, how many faces are flat triangles and how many edges are unpaired; or
   why it has none);
