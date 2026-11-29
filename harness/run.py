@@ -533,6 +533,10 @@ def grade_step(case, measured):
 STEP_KEPT = 10_000_000
 # what a kept STEP file's name ends in
 STEP_SUFFIX = ".step.gz"
+# the largest STL file kept for the viewer and the drawings, in bytes (binary STL, 50 bytes a
+# triangle: half a million triangles); a mesh larger is checked and graded all the same, but not
+# kept, and its case page shows no solid where there is no STEP file to show either
+STL_KEPT = 25_000_000
 
 
 def keep_file(path, keep):
@@ -540,23 +544,37 @@ def keep_file(path, keep):
     shutil.copyfile(path, keep)
 
 
-def keep_step(path, keep):
-    """Keep the STEP file `path` gzipped as `keep` where it zips to no more than STEP_KEPT bytes;
-    whether it was kept. The archive names no file and no time, so the same STEP zips to the same
-    bytes."""
+def keep_step(path, keep, files):
+    """Keep the STEP file `path` gzipped as `keep` where it zips to no more than STEP_KEPT bytes,
+    recording in `files` its size, gzipped and not, and whether it was kept (the result's
+    `files`, which the case page says why it shows what it shows from). The archive names no file
+    and no time, so the same STEP zips to the same bytes."""
     os.makedirs(os.path.dirname(keep), exist_ok=True)
     with open(path, "rb") as f, open(keep, "wb") as raw:
         with gzip.GzipFile(filename="", mode="wb", compresslevel=9, fileobj=raw, mtime=0) as g:
             shutil.copyfileobj(f, g, 1 << 20)
-    if os.path.getsize(keep) <= STEP_KEPT:
-        return True
-    os.remove(keep)
-    return False
+    gzipped = os.path.getsize(keep)
+    kept = gzipped <= STEP_KEPT
+    files["step"] = {"bytes": os.path.getsize(path), "gzipped": gzipped, "kept": kept}
+    if not kept:
+        os.remove(keep)
+    return kept
 
 
-def graded(case, ran, out_stl, keep, timeout):
+def keep_mesh(path, keep, files):
+    """Keep the STL file `path` as `keep` where it is no more than STL_KEPT bytes, recording in
+    `files` its size and whether it was kept."""
+    size = os.path.getsize(path)
+    kept = size <= STL_KEPT
+    files["stl"] = {"bytes": size, "kept": kept}
+    if kept:
+        keep_file(path, keep)
+    return kept
+
+
+def graded(case, ran, out_stl, keep, timeout, files):
     """A run graded on the runner's own reply and triangles, as a kernel with no STEP is:
-    (outcome, why, reply, mesh)."""
+    (outcome, why, reply, mesh). The triangles' size is recorded in `files` (`keep_mesh`)."""
     if ran.code is None:
         return "timeout", f"over {timeout} s", None, None
     if ran.code != 0:
@@ -571,7 +589,7 @@ def graded(case, ran, out_stl, keep, timeout):
         except (ValueError, OSError) as e:
             return "wrong", f"unreadable STL: {e}", reply, None
         # kept for the drawings and the viewer (results/meshes, not committed)
-        keep_file(out_stl, keep)
+        keep_mesh(out_stl, keep, files)
     return (*grade(case, reply, mesh), reply, mesh)
 
 
@@ -581,11 +599,12 @@ def graded(case, ran, out_stl, keep, timeout):
 First = collections.namedtuple("First", "outcome why reply mesh ran made pending")
 
 
-def first_run(command, case, timeout, keep, kept_step, writes_step, work):
+def first_run(command, case, timeout, keep, kept_step, writes_step, work, files):
     """The timed run of one case (SPEC.md, "A runner"), and what can be graded of it at once
     (`First`). Where the runner wrote its solid as STEP and the file holds a closed solid, the
     file is kept in `work` to be measured once every case has run (`settle`); else the case is
-    graded now, on the runner's own reply and triangles where it wrote no STEP."""
+    graded now, on the runner's own reply and triangles where it wrote no STEP. The sizes of the
+    files kept for the case page, and whether they were, are recorded in `files`."""
     with tempfile.TemporaryDirectory() as tmp:
         out_stl = os.path.join(tmp, "result.stl")
         out_step = os.path.join(tmp, "result.step") if writes_step else None
@@ -595,7 +614,7 @@ def first_run(command, case, timeout, keep, kept_step, writes_step, work):
                 and reply.get("status") == "ok"):
             # no STEP: the kernel has no writer, or its writer declined the solid (`step_error`),
             # and the runner wrote its own triangles in its place; or the run failed
-            outcome, why, reply, mesh = graded(case, ran, out_stl, keep, timeout)
+            outcome, why, reply, mesh = graded(case, ran, out_stl, keep, timeout, files)
             made = None
             if out_step and reply and reply.get("status") == "ok":
                 made = ({"refused": str(reply["step_error"])} if reply.get("step_error") else
@@ -607,7 +626,7 @@ def first_run(command, case, timeout, keep, kept_step, writes_step, work):
         except (ValueError, OSError) as e:
             return First("wrong", f"its STEP cannot be read: {e}", None, None, ran,
                          {"error": f"unreadable STEP: {e}"}, None)
-        keep_step(out_step, kept_step)
+        keep_step(out_step, kept_step, files)
         verdict = step.verdict(made)
         if verdict in NOT_A_SOLID:
             return First("wrong", NOT_A_SOLID[verdict], None, None, ran, made, None)
@@ -616,13 +635,14 @@ def first_run(command, case, timeout, keep, kept_step, writes_step, work):
         return First(None, "", None, None, ran, made, pending)
 
 
-def settle(command, case, timeout, keep, made, pending, measured):
+def settle(command, case, timeout, keep, made, pending, measured, files):
     """The grade of a case whose STEP was measured (`measured`, with `by_surface` its loops taken
     by their surfaces' normals, where that differs): (outcome, why, measures, mesh).
     A file that holds no solid (a loop that is not closed, a face whose loops bound no region of
     its surface) is wrong. Where the harness cannot measure a file it has found no such fault
     in, the runner's own measures and triangles are graded instead, from a second run without
-    OUT.step, untimed; else Open CASCADE's triangles of the file are kept for the pictures."""
+    OUT.step, untimed; else Open CASCADE's triangles of the file are kept for the pictures (their
+    size recorded in `files`, `keep_mesh`)."""
     for key, reason in (("by_surface", BY_SURFACE), ("by_seam", BY_SEAM)):
         other = measured.get(key) or {}
         if ("volume" not in measured or grade_step(case, measured)[0] == "wrong") \
@@ -638,14 +658,14 @@ def settle(command, case, timeout, keep, made, pending, measured):
         if "error" in measured:
             made["unmeasured"] = measured["error"]
             again = execute(command + [case["id"], out_stl], timeout)
-            return graded(case, again, out_stl, keep, timeout)
+            return graded(case, again, out_stl, keep, timeout, files)
         outcome, why = grade_step(case, measured)
         mesh = None
         pictured = pending[:-len(".step")] + ".stl"  # Open CASCADE's, made beside the measures
         if os.path.exists(pictured):
             try:
                 mesh = stl.check(stl.read(pictured))
-                keep_file(pictured, keep)
+                keep_mesh(pictured, keep, files)
             except (ValueError, OSError):
                 mesh = None
         measures = {k: v for k, v in measured.items() if k not in ("by_surface", "by_seam")}
@@ -786,29 +806,31 @@ def run_kernel(k, chosen, timeout, one_core=None, mass_timeout=MASS_TIMEOUT, job
             for kept in (keep, kept_step, keep[:-len(".stl")] + ".step"):
                 if os.path.exists(kept):
                     os.remove(kept)
+            files = {}
             if not implemented(k, c):
                 got = First("missing", "no implementation", None, None, None, None, None)
             else:
-                got = first_run(k["command"], c, timeout, keep, kept_step, writes_step, work)
+                got = first_run(k["command"], c, timeout, keep, kept_step, writes_step, work,
+                                files)
             one = UNPINNED
             if one_core is not None and (got.outcome in BUILT or got.pending):
                 one = one_core_seconds(k["command"], c, timeout, one_core, writes_step)
-            first.append((c, keep, got, one))
+            first.append((c, keep, got, one, files))
             if got.pending:
                 print(f"{k['name']:<14} {'ran':<8} {c['id']:<44} {cost_of(got.ran)} its STEP to be "
                       "measured", flush=True)
         # the STEP files measured, untimed, every core at work, and meshed for the pictures
-        pending = [got.pending for _, _, got, _ in first if got.pending]
+        pending = [got.pending for _, _, got, _, _ in first if got.pending]
         if pending:
             print(f"{k['name']:<14} measuring {len(pending)} STEP files, {jobs} at once", flush=True)
         measured = cache.measure(pending) if pending else {}
         rows = []
-        for c, keep, got, one in first:
+        for c, keep, got, one, files in first:
             outcome, why, reply, mesh = got.outcome, got.why, got.reply, got.mesh
             if got.pending:
                 outcome, why, reply, mesh = settle(k["command"], c, timeout, keep, got.made,
-                                                   got.pending, measured[got.pending])
-            rows.append(row_of(c, outcome, why, reply, mesh, got.ran, got.made, one))
+                                                   got.pending, measured[got.pending], files)
+            rows.append(row_of(c, outcome, why, reply, mesh, got.ran, got.made, one, files))
             print(f"{k['name']:<14} {outcome:<8} {c['id']:<44} {cost_of(got.ran)} {why[:70]}"
                   f"{step_said(rows[-1])}", flush=True)
         if cache:
@@ -830,7 +852,7 @@ def cost_of(ran):
             f"{ran.peak_mb or 0:7.1f} MB" if ran else " " * 33)
 
 
-def row_of(c, outcome, why, reply, mesh, ran, made, one):
+def row_of(c, outcome, why, reply, mesh, ran, made, one, files=None):
     """A result's row, as results/<kernel>.json keeps it."""
     row = {
         "case": c["id"], "outcome": outcome, "why": why,
@@ -852,6 +874,10 @@ def row_of(c, outcome, why, reply, mesh, ran, made, one):
     }
     if made is not None:
         row["step"] = made
+    if files:
+        # the files kept for the case page: the STEP's size, gzipped and not, and the
+        # triangles' (`keep_step`, `keep_mesh`), and whether each was kept or was too large
+        row["files"] = files
     if one is not UNPINNED:
         row["one_core_seconds"], row["one_core_own_seconds"] = one or (None, None)
     return row
