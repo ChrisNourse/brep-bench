@@ -3,10 +3,10 @@
 //! to radius 1: the pipe a ball of radius 1 sweeps rolling round the rim touching the top and the
 //! hole's wall. The rim on the bottom face stays sharp.
 //!
-//! The hole is cut by an elliptic cylinder whose side is a closed rational B-spline sheet, and the
-//! rim is rounded half by half as `elliptic_cylinder_rim` rounds its rim (the module says why).
-use super::elliptic_cylinder_rim::{cylinder, rounded_by_halves};
-use crate::sketch::block;
+//! The hole is cut by a prism on the ellipse itself (`sketch::elliptic_prism`), its wall closed
+//! round it, and `fillet::roll` rolls the ball whole round the rim.
+use super::elliptic_cylinder_rim::FLOOR;
+use crate::sketch::{block, elliptic_prism, rolled_within};
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::topo::Brep;
 
@@ -18,12 +18,10 @@ const B: f64 = 3.;
 const ROUND: f64 = 1.;
 
 pub fn build() -> Result<Brep, String> {
-    let plate = |s: f64| -> Result<Brep, String> {
-        let plate = block([-HALF_LENGTH, -HALF_WIDTH, 0.], [HALF_LENGTH, HALF_WIDTH, THICKNESS])?;
-        // the drill runs past both faces, from z = −1 to z = 5
-        let drill = cylinder(A, B, [-1., THICKNESS + 1.], s)?;
-        Ok(combined(&plate, &drill, Op::Cut, 0.)?)
-    };
-    // halved across y; each half's top rim picked by its point on the minor axis
-    rounded_by_halves(&plate, [0., 1., 0.], &|s| [0., s * B, THICKNESS], ROUND, 0.)
+    let plate = block([-HALF_LENGTH, -HALF_WIDTH, 0.], [HALF_LENGTH, HALF_WIDTH, THICKNESS])?;
+    // the drill runs past both faces, from z = −1 to z = 5
+    let drill = elliptic_prism(A, B, -1., THICKNESS + 1.)?;
+    let drilled = combined(&plate, &drill, Op::Cut, 0.)?;
+    // the top rim picked by its point on the minor axis
+    rolled_within(&drilled, &[[0., B, THICKNESS]], ROUND, FLOOR)
 }
