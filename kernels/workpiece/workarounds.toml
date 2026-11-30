@@ -34,4 +34,3 @@
 "swept/square-thread-with-a-run-out" = "no sweep of a solid"
 "swept/v-bit-engraving-stopped" = "no sweep of a solid"
 "swept/v-wheel-slid-across-block" = "no sweep of a solid"
-"fillet/g2-edge" = "no blend of a given section (its curvature-continuous section is a quintic of its own): the quartic's corner swept along the edge and cut away"
