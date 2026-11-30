@@ -1,8 +1,9 @@
 
 //!
 //! The ball carried along the screw about the z axis keeps its centre on the helix; its sweep is
-//! kentron's sweep of a solid (`sweep::solid`, one screw), which refuses it: the helix turns on a
-//! radius of about 1.65, under the ball's 2, so the sweep folds over itself.
+//! kentron's sweep of a solid (`sweep::solid`, one screw). The helix turns on a radius of about
+//! 1.65, under the ball's 2, so the sweep folds over itself; kentron leaves the sheets past the
+//! fold out and keeps the pieces of space the ball covers somewhere along the screw.
 use crate::bench::{frame, p};
 use kentron::math::{Axis, Direction};
 use kentron::primitives::Sphere;

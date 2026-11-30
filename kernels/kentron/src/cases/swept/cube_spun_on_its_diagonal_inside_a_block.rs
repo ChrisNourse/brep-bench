@@ -2,9 +2,9 @@
 //! cube from (−1, −1, −1) to (1, 1, 1) passes through as it turns a whole turn about its own long
 //! diagonal, cut.
 //!
-//! kentron's sweep of a solid (`sweep::solid`, one turn), which refuses it: the turn's axis runs
-//! through the cube, and kentron's sweep refuses a turn about an axis meeting the tool, as it
-//! refuses a whole turn (its ends would be one).
+//! kentron's sweep of a solid (`sweep::solid`, one whole turn about an axis through the cube). The
+//! cones and the hyperboloid the cube's edges sweep are each swept several times over; kentron
+//! takes each once.
 use crate::bench::{d, p};
 use kentron::math::Axis;
 use kentron::primitives::Cuboid;
