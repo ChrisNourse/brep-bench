@@ -3,8 +3,7 @@
 //! bottom corner rounded to 0.3 — turned rigidly about z, right-handed, from −140° to +30°: it
 //! starts clear and stops halfway across.
 //!
-//! Refused by the kernel: the closed sweep's arrangement fails to meet a traced curve with a plane
-//! (`Unbuilt::Failed`: the meeting was not proved, the search reading more boxes than any may).
+//! Built on the kernel's closed sweep, cut from the sector on one arrangement.
 use crate::sketch::polygon;
 use cad_kernel::build::{revolve, Profile, ProfileEdge};
 use cad_kernel::geom::{tolerance, Frame, V};
