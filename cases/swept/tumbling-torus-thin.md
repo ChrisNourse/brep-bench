@@ -2,7 +2,14 @@
 title = "A thin torus tumbled through space"
 tags = ["swept", "solid-sweep", "tumble", "torus", "regression"]
 origin = "geomsolver 55e64186 tumbling-torus failure isolation; docs/tumbling-torus-regressions.md"
-settled = false
+
+[volume]
+value = 0.6963027966705
+exact = "no closed form: cad-kernel and next.BREP, built independently from this description, agree to 7.1e-9 (their mean)"
+
+[area]
+value = 46.71415296985
+exact = "no closed form: cad-kernel and next.BREP, built independently from this description, agree to 6e-10 (their mean)"
 +++
 
 The initial torus is centered at (3, 0, 2), with axis parallel to z, major radius 1 and tube radius
@@ -22,8 +29,8 @@ sheets are not part of the boundary.
 Thin material under compound motion; only the tube radius changes from `swept/tumbling-torus`. The
 tube radius remains strictly positive.
 
-No closed-form volume or area is asserted. The case remains unsettled until independently
-implemented kernels agree under the benchmark's rules.
+No closed-form volume or area is asserted. The answer is the mean of two independently
+implemented kernels that agree under the benchmark's rules.
 
 **As a set:**
 

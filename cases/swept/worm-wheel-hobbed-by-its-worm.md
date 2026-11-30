@@ -1,7 +1,14 @@
 +++
 title = "A worm wheel hobbed by its worm"
 tags = ["swept", "solid-sweep", "generating", "gear", "worm", "skew-axes", "screw", "cut"]
-settled = false
+
+[volume]
+value = 34429.34924855
+exact = "no closed form: cad-kernel and cadrs, built independently from this description, agree to 1.6e-9 (their mean)"
+
+[area]
+value = 10356.5110815
+exact = "no closed form: cad-kernel and cadrs, built independently from this description, agree to 3e-9 (their mean)"
 +++
 
 A worm wheel's 30 teeth cut whole by its worm turning in mesh with it, as a hob cuts: a

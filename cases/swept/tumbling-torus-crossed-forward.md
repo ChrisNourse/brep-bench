@@ -2,7 +2,14 @@
 title = "The forward member of a crossed pair of torus sweeps"
 tags = ["swept", "solid-sweep", "tumble", "torus", "regression"]
 origin = "geomsolver 55e64186 tumbling-torus failure isolation; docs/tumbling-torus-regressions.md"
-settled = false
+
+[volume]
+value = 16.610999790500003
+exact = "no closed form: cad-kernel and cadrs, built independently from this description, agree to 3e-9 (their mean)"
+
+[area]
+value = 79.33189624525
+exact = "no closed form: cad-kernel and cadrs, built independently from this description, agree to 3.6e-9 (their mean)"
 +++
 
 The initial torus is centered at (3, 0, 2), with axis parallel to z, major radius 1 and tube radius
@@ -22,8 +29,8 @@ envelope sheets are not part of the boundary.
 One operand of the crossed union, intersection and difference. This case tests that operand by
 itself.
 
-No closed-form volume or area is asserted. The case remains unsettled until independently
-implemented kernels agree under the benchmark's rules.
+No closed-form volume or area is asserted. The answer is the mean of two independently
+implemented kernels that agree under the benchmark's rules.
 
 **As a set:**
 

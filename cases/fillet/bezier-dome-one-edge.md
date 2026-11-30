@@ -1,7 +1,14 @@
 +++
 title = "The Bézier dome block with one top edge rounded"
 tags = ["fillet", "nurbs", "bezier", "surface"]
-settled = false
+
+[volume]
+value = 3149.170713175
+exact = "no closed form: cad-kernel and springrep, built independently from this description, agree to 9.5e-12 (their mean)"
+
+[area]
+value = 1307.507498975
+exact = "no closed form: cad-kernel and springrep, built independently from this description, agree to 7.6e-12 (their mean)"
 +++
 
 The block under a bicubic Bézier dome of `nurbs/bezier-dome`: standing on the square

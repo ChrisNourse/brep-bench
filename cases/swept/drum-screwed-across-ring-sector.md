@@ -2,7 +2,14 @@
 title = "A helical groove milled by a drum screwed across a block"
 tags = ["swept", "solid-sweep", "screw", "helix", "cylinder", "helicoid", "boolean", "cut"]
 origin = "geomsolver rust/examples/solid_sweeps/helical_groove.sv"
-settled = false
+
+[volume]
+value = 62.570053654649996
+exact = "no closed form: springrep and Workpiece, built independently from this description, agree to 4.3e-10 (their mean)"
+
+[area]
+value = 200.4542804525
+exact = "no closed form: springrep and Workpiece, built independently from this description, agree to 2.6e-9 (their mean)"
 +++
 
 A curved block with a helical groove milled through it by a drum screwed across it, as an end mill
