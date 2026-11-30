@@ -1,11 +1,13 @@
 //! The solids and picks the cases share: a closed polygon as a profile, a rectangle and a rounded
 //! one, a block between two corners, the L-block, a ball cut by a level, a rounded plate, a
 //! capsule, a drilled block, a bent flange, a half pipe and an elliptic prism, a face picked by a
-//! point inside it, and a section swept along a path of straight runs mitred at its corners. Everything else a case builds with
+//! point inside it, faces deleted or drafted through such points, and a section swept along a path
+//! of straight runs mitred at its corners. Everything else a case builds with
 //! cad-kernel's own `build` functions.
 use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, kept, prism, revolve, sphere, Profile, ProfileEdge};
 use cad_kernel::defeature::deleted;
+use cad_kernel::draft::{drafted, Draft};
 use cad_kernel::fillet::roll;
 use cad_kernel::geom::{tolerance, tolerance_over, Curve, Frame, Rigid, Surface, V};
 use cad_kernel::query::{Located, Place};
@@ -180,6 +182,19 @@ pub fn rolled_within(b: &Brep, at: &[V], r: f64, floor: f64) -> Result<Brep, Str
 pub fn deleted_through(b: &Brep, on: &[V]) -> Result<Brep, String> {
     let faces = faces_through(b, on)?;
     Ok(deleted(b, &faces, tolerance(b.size()))?)
+}
+
+/// The draft pulling along +z about the plane z = `at` by `degrees`: each face drafted leans that
+/// far from z, into its material as it rises (out of it, a negative draft).
+pub fn pulled_up(at: f64, degrees: f64) -> Draft {
+    Draft { pull: [0., 0., 1.], neutral: [0., 0., at], angle: degrees.to_radians(), parted: false }
+}
+
+/// `b` with the faces through the points `on` drafted as `draft` says (`draft::drafted`): each
+/// turned about where it crosses the neutral plane, the faces round it run on or trimmed to meet it.
+pub fn drafted_through(b: &Brep, on: &[V], draft: &Draft) -> Result<Brep, String> {
+    let faces = faces_through(b, on)?;
+    Ok(drafted(b, &faces, draft, tolerance(b.size()))?)
 }
 
 /// `b` with every face whose surface `which` picks deleted (`defeature::deleted`): rounds picked as

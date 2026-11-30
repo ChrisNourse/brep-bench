@@ -1,13 +1,9 @@
 //! The box from the origin to (20, 12, 10), its four sides drafted 5° inward about z = 5.
-use crate::sketch::{block, faces_through};
-use cad_kernel::draft::{drafted, Draft};
-use cad_kernel::geom::tolerance;
+use crate::sketch::{block, drafted_through, pulled_up};
 use cad_kernel::topo::Brep;
 
 pub fn build() -> Result<Brep, String> {
     let solid = block([0., 0., 0.], [20., 12., 10.])?;
-    let sides = faces_through(&solid, &[[10., 0., 5.], [20., 6., 5.], [10., 12., 5.], [0., 6., 5.]])?;
     // each side leans in above the neutral plane and out below it, the floor run on to meet them
-    let draft = Draft { pull: [0., 0., 1.], neutral: [0., 0., 5.], angle: 5f64.to_radians(), parted: false };
-    Ok(drafted(&solid, &sides, &draft, tolerance(solid.size()))?)
+    drafted_through(&solid, &[[10., 0., 5.], [20., 6., 5.], [10., 12., 5.], [0., 6., 5.]], &pulled_up(5., 5.))
 }
