@@ -424,3 +424,32 @@ pub fn turned_rising(
         false,
     ))
 }
+
+/// A thread's ridge about the z axis: the section `section` (distance from the axis, height, in
+/// the half-plane through +x) carried along the screw that turns right-handed and rises `lead` a
+/// turn, as far as it takes to fill every half-plane from the height `low` to `high`, and cut
+/// square at both by the cylinder of radius `reach` between them.
+pub fn thread_ridge(
+    s: &mut crate::scene::Scene,
+    id: &str,
+    section: &[[f64; 2]],
+    lead: f64,
+    (low, high): (f64, f64),
+    reach: f64,
+) -> Built {
+    let (bottom, top) = section
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| {
+            (lo.min(p[1]), hi.max(p[1]))
+        });
+    // (A turn more at each end: every half-plane is filled past both heights.)
+    let from = ((low - top) / lead - 1.0) * 360.0;
+    let to = ((high - bottom) / lead + 1.0) * 360.0;
+    let corners: Vec<Point3> = section
+        .iter()
+        .map(|p| Point3::new(p[0], 0.0, p[1]))
+        .collect();
+    let ridge = screwed(id, &corners, lead, from, to)?;
+    let band = crate::shared::rod(s, 2, [0.0, 0.0], low, high, reach, 0.0)?;
+    crate::shared::apply(workpiece_boolean::Op::Intersect, &ridge, &band)
+}
