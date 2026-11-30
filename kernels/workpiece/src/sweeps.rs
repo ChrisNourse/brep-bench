@@ -453,3 +453,22 @@ pub fn thread_ridge(
     let band = crate::shared::rod(s, 2, [0.0, 0.0], low, high, reach, 0.0)?;
     crate::shared::apply(workpiece_boolean::Op::Intersect, &ridge, &band)
 }
+
+/// Everything `tool` passes through as it turns rigidly about the z axis, right-handed, from a turn
+/// of `from` degrees to one of `to`: the kernel's sweep of the solid.
+pub fn swung(tool: &Solid, from: f64, to: f64, id: &str) -> Built {
+    let turn = workpiece_shape::moved::Motion::turn(
+        Point3::ZERO,
+        Point3::Z,
+        from.to_radians(),
+        to.to_radians(),
+    );
+    kernel(workpiece_shape::moved::passed(tool, &turn, id))
+}
+
+/// Everything `tool` passes through as it slides without turning along `by`: the kernel's sweep of
+/// the solid.
+pub fn pushed(tool: &Solid, by: Point3, id: &str) -> Built {
+    let slide = workpiece_shape::moved::Motion::Slide { by };
+    kernel(workpiece_shape::moved::passed(tool, &slide, id))
+}
