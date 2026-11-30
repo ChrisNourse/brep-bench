@@ -27,3 +27,8 @@ live; [SPEC.md](../SPEC.md#kernelsjson) describes the fields. The `name` there (
 
 A kernel **measured from its mesh** has no exact measures of its own: the harness takes its volume
 and area from the triangles it writes and grades them to 1e-3 rather than 1e-6.
+
+The **software built on** a kernel (its `software` in `kernels.json`) is linked beside it on the
+board and on its page: the CAD applications that model with it, and the libraries others model
+through. A kernel with none known lists none; a pull request adding one is welcome, from the
+kernel's authors above all.

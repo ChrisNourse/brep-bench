@@ -490,6 +490,7 @@ One entry per kernel:
 | `step` | `true` for a kernel whose runner writes its solid as STEP when given a third argument; for a kernel that cannot, why not (a string); left out where the runner has not been set up for it |
 | `binary` | the files of the kernel's binary, whose size the harness measures after the build: paths or glob patterns relative to the repository (a directory counts every file under it), or a Python distribution, `{"python": "python3", "distribution": NAME}`; beside the language runtime its runner runs on and the system's libraries |
 | `note` | shown beside the kernel on the board (e.g. that no new implementations are being written) |
+| `software` | the software built on the kernel, each `{"name": …, "url": …}`: CAD applications, and libraries others model with, linked from the board |
 | `reference` | `true` for the kernel whose results the drawings are made from where it passes (else the first kernel that does) |
 
 ## Versions

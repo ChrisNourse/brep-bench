@@ -3,7 +3,7 @@
 // solids are faceted, what its STEP files are, and how long it took.
 import { load, tally, bar, legend, esc, casePage, kernelPage, OUTCOMES,
          failed, secondsText, megabytesText, quantile, STEP_VERDICTS, stepStanding,
-         stepTally } from './board.js';
+         stepTally, softwareLinks } from './board.js';
 import { sortable } from './sort.js';
 
 const main = document.getElementById('kernel');
@@ -24,6 +24,8 @@ function draw(b) {
                  k.license && `license ${k.license}`].filter(Boolean).join(' · ');
   let out = `<h1>${esc(k.name)}</h1>
     <p class=muted>${esc(about)}${k.home ? ` · <a href='${esc(k.home)}'>home page</a>` : ''}</p>`;
+  const software = softwareLinks(k);
+  if (software) out += `<p>Software built on it: ${software}</p>`;
   if (k.note) out += `<p>${esc(k.note)}</p>`;
   if (!k.outcomes) {
     main.innerHTML = `${out}<p>Awaiting an implementation: none of its cases has been written yet.

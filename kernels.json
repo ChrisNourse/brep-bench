@@ -4,6 +4,7 @@
       "name": "cad-kernel",
       "kernel": "https://crates.io/crates/cad-kernel",
       "license": "MIT OR Apache-2.0",
+      "software": [{"name": "geomsolver", "url": "https://bmander.github.io/geomsolver/"}],
       "backend": "Rust",
       "frontend": "Rust",
       "build": [
@@ -29,6 +30,7 @@
       "reference": true,
       "kernel": "https://github.com/Open-Cascade-SAS/OCCT",
       "license": "LGPL-2.1 with exception",
+      "software": [{"name": "FreeCAD", "url": "https://www.freecad.org/"}, {"name": "KiCad", "url": "https://www.kicad.org/"}, {"name": "CadQuery", "url": "https://github.com/CadQuery/cadquery"}, {"name": "build123d", "url": "https://github.com/gumyr/build123d"}, {"name": "SALOME", "url": "https://www.salome-platform.org/"}],
       "backend": "C++",
       "frontend": "Python (the OCP bindings)",
       "build": [
@@ -104,6 +106,7 @@
       "name": "vcad",
       "kernel": "https://github.com/ecto/vcad",
       "license": "MIT",
+      "software": [{"name": "vcad", "url": "https://vcad.io/"}],
       "backend": "Rust",
       "frontend": "Rust",
       "command": [
@@ -129,6 +132,7 @@
       "name": "solidcraft",
       "kernel": "https://solidcraft.io",
       "license": "MIT OR Apache-2.0",
+      "software": [{"name": "SolidCraft", "url": "https://solidcraft.io/"}],
       "backend": "Rust",
       "frontend": "Rust (the solidcraft-kernel crate, and solidcore-ops beneath it)",
       "command": [
@@ -153,6 +157,7 @@
       "name": "brepkit",
       "kernel": "https://github.com/andymai/brepkit",
       "license": "AGPL-3.0 or commercial",
+      "software": [{"name": "brepjs", "url": "https://brepjs.dev/"}, {"name": "Gridfinity Layout Tool", "url": "https://github.com/andymai/gridfinity-layout-tool"}],
       "backend": "Rust",
       "frontend": "Rust",
       "build": [
@@ -177,6 +182,7 @@
       "name": "popkern",
       "kernel": "https://github.com/popkern-dev/popkern",
       "license": "AGPL-3.0 with exception",
+      "software": [{"name": "popkern live", "url": "https://popkern.dev/live/"}],
       "backend": "Rust",
       "frontend": "Rhai (popkern's scripts)",
       "build": [
@@ -201,6 +207,7 @@
       "name": "aetheris",
       "kernel": "https://github.com/yuechen-li-dev/Aetheris",
       "license": "AGPL-3.0",
+      "software": [{"name": "Helios", "url": "https://github.com/yuechen-li-dev/HeliosCAD"}],
       "backend": "C#",
       "frontend": "Firmament (Aetheris's modeling language)",
       "build": [
@@ -225,6 +232,7 @@
       "name": "next.BREP",
       "kernel": "https://github.com/mmiscool/next.BREP.io_RUST_BREP_KERNEL",
       "license": "custom",
+      "software": [{"name": "next.BREP.io", "url": "https://next.brep.io/"}],
       "backend": "Rust",
       "frontend": "Rust",
       "build": [
@@ -249,6 +257,7 @@
       "name": "geop",
       "kernel": "https://github.com/geop-cad/geop",
       "license": "MIT OR Apache-2.0",
+      "software": [{"name": "geop", "url": "https://app.geop-cad.dev/"}],
       "backend": "Rust",
       "frontend": "Rust (programs of geop's operations)",
       "build": [
@@ -273,6 +282,7 @@
       "name": "cadrs",
       "kernel": "https://github.com/rvdende/cadrs",
       "license": "MIT OR Apache-2.0",
+      "software": [{"name": "cadrs", "url": "https://cadrs.net/"}],
       "backend": "Rust",
       "frontend": "Rust (the Kernel trait cadrs's Part Studio features call)",
       "build": [
@@ -297,6 +307,7 @@
       "name": "smlib",
       "kernel": "https://github.com/NVIDIA-Omniverse/usd-brep",
       "license": "Apache-2.0",
+      "software": [{"name": "SolidCraft (through its Rust port, solidcore)", "url": "https://solidcraft.io/"}],
       "backend": "C++",
       "frontend": "Python (the usd-brep package)",
       "build": [
@@ -336,6 +347,7 @@
       "name": "geomsolver",
       "kernel": "https://github.com/bmander/geomsolver",
       "license": "MIT",
+      "software": [{"name": "geomsolver's sketcher", "url": "https://bmander.github.io/geomsolver/"}],
       "backend": "Rust",
       "frontend": "Solvent (geomsolver's constraint language, compiled by solventc)",
       "build": [
@@ -359,6 +371,7 @@
       "name": "anvilcad",
       "kernel": "https://github.com/swperb/anvilcad",
       "license": "MIT OR Apache-2.0",
+      "software": [{"name": "AnvilCAD", "url": "https://github.com/swperb/anvilcad/releases/latest"}],
       "backend": "Rust",
       "frontend": "Rust (anvil-brep, AnvilCAD's exact kernel, and anvil-step, its STEP writer)",
       "build": ["cargo", "build", "--release", "--manifest-path", "kernels/anvilcad/Cargo.toml"],
@@ -373,6 +386,7 @@
       "name": "workpiece",
       "kernel": "https://github.com/geop-cad/Workpiece",
       "license": "MIT OR Apache-2.0",
+      "software": [{"name": "Workpiece", "url": "https://workpiece.dev/"}],
       "backend": "Rust",
       "frontend": "Rust (workpiece-boolean and workpiece-shape, its kernel, and the operations of its editor)",
       "build": ["cargo", "build", "--release", "--manifest-path", "kernels/workpiece/Cargo.toml"],
