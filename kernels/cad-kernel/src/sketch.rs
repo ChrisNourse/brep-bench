@@ -1,11 +1,10 @@
 //! The solids and picks the cases share: a closed polygon as a profile, a rectangle and a rounded
 //! one, a block between two corners, the L-block, a ball cut by a level, a rounded plate, a
 //! capsule, a drilled block, a bent flange, a half pipe and an elliptic prism, a face picked by a
-//! point inside it, drafts about a plane a profile or a face does not start on, and a section swept
-//! along a path of straight runs mitred at its corners. Everything else a case builds with
+//! point inside it, and a section swept along a path of straight runs mitred at its corners. Everything else a case builds with
 //! cad-kernel's own `build` functions.
 use cad_kernel::boolean::{combined, Op};
-use cad_kernel::build::{disc, drafted, kept, offset, prism, revolve, sphere, Profile, ProfileEdge};
+use cad_kernel::build::{disc, kept, prism, revolve, sphere, Profile, ProfileEdge};
 use cad_kernel::defeature::deleted;
 use cad_kernel::fillet::roll;
 use cad_kernel::geom::{tolerance, tolerance_over, Curve, Frame, Rigid, Surface, V};
@@ -192,25 +191,6 @@ pub fn deleted_where(b: &Brep, which: impl Fn(&Surface) -> bool) -> Result<Brep,
         return Err(format!("no face to delete among the solid's faces, on: {}", kinds.join(", ")));
     }
     Ok(deleted(b, &faces, tolerance(b.size()))?)
-}
-
-/// The profile `p`, lying in the neutral plane, swept along its normal from `below` under that
-/// plane to `above` over it, its sides tapered by `draft` and leaning the same way throughout: into
-/// its material as they go along the normal, so out of it below the plane. (cad-kernel's drafted
-/// prism leans away from its profile's plane both ways.) Its section at `−below` is `p` moved
-/// `below·tan draft` out of its material, tapered from there.
-pub fn drafted_through(p: &Profile, below: f64, above: f64, draft: f64) -> Result<Brep, String> {
-    let down = Rigid { t: scale(unit(p.normal), -below), ..Rigid::identity() };
-    drafted(&offset(p, -below * draft.tan())?.moved(&down), 0., below + above, draft)
-}
-
-/// `solid` with its upright plane face through `on`, facing `outward` (horizontal), drafted by
-/// `draft` with the pull direction +z about the neutral plane through `on`: the face turned about
-/// its line in that plane until it leans `draft` from z, inward as it rises. The solid is kept
-/// inside the turned plane, which trims the faces beside it.
-pub fn drafted_face(solid: &Brep, on: V, outward: V, draft: f64) -> Result<Brep, String> {
-    let (s, c) = draft.sin_cos();
-    kept(solid, on, [-c * outward[0], -c * outward[1], -s], 0.)
 }
 
 /// `section`, standing square to the polyline `path` at its start, swept straight along each of its
