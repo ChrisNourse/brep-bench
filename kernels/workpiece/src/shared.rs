@@ -370,3 +370,37 @@ pub fn barrel_vault() -> Built {
 pub fn done<T>(made: anyhow::Result<T>) -> Result<T, Grade> {
     made.map_err(|why| Grade::Refused(format!("{why:#}")))
 }
+
+/// What turns the z axis into the way `along`.
+pub fn toward(along: [f64; 3]) -> DQuat {
+    DQuat::from_rotation_arc(glam::DVec3::Z, glam::DVec3::from_array(along).normalize())
+}
+
+/// The cylinder of `radius` whose axis starts at `start` and runs `length` the way `along`.
+pub fn rod_along(
+    s: &mut Scene,
+    start: [f64; 3],
+    along: [f64; 3],
+    length: f64,
+    radius: f64,
+) -> Built {
+    setup(s.cylinder(start, radius, length, toward(along)))
+}
+
+/// The cone with its apex at `apex` and its base, a disk of `radius`, `height` from it the way
+/// `along`.
+pub fn cone_along(
+    s: &mut Scene,
+    apex: [f64; 3],
+    along: [f64; 3],
+    height: f64,
+    radius: f64,
+) -> Built {
+    setup(s.turned(
+        apex,
+        toward(along) * upright(),
+        &[[0.0, 0.0], [radius, height], [0.0, height]],
+        None,
+        None,
+    ))
+}
