@@ -2,7 +2,7 @@
 //! straight down into it at a lean, stopping wholly inside it.
 use crate::sweeps::*;
 use crate::prelude::*;
-use workpiece_shape::moved::{Motion, passed};
+use workpiece_shape::moved::Motion;
 
 pub fn build(s: &mut Scene) -> Built {
     leaning_ring(s, 35.0)
@@ -22,6 +22,6 @@ pub fn leaning_ring(s: &mut Scene, lean: f64) -> Built {
         None,
     ))?;
     let push = Motion::Slide { by: Point3::new(0.0, 0.0, -8.0) };
-    let hole = kernel(passed(&ring, &push, "hole"))?;
+    let hole = swept_whole(&ring, &push, "hole")?;
     apply(Op::Cut, &block, &hole)
 }

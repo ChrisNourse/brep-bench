@@ -1,7 +1,7 @@
 //! A curved block with a notch cut into it by a ball on a leaning stem, swung partway into it.
 use crate::sweeps::*;
 use crate::prelude::*;
-use workpiece_shape::moved::{Motion, passed};
+use workpiece_shape::moved::Motion;
 
 pub fn build(s: &mut Scene) -> Built {
     let sector = ring_sector(8.0, 12.0, -1.0, 1.0, 0.0, 60.0)?;
@@ -12,6 +12,6 @@ pub fn build(s: &mut Scene) -> Built {
     let stem = placed(&stem, &|p| lean * p + Point3::new(10.0, 0.0, 0.0))?;
     let tool = apply(Op::Union, &head, &stem)?;
     let turn = Motion::turn(Point3::ZERO, Point3::Z, (-140f64).to_radians(), 30f64.to_radians());
-    let notch = kernel(passed(&tool, &turn, "notch"))?;
+    let notch = swept_whole(&tool, &turn, "notch")?;
     apply(Op::Cut, &sector, &notch)
 }
