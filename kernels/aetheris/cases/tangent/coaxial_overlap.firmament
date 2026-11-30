@@ -1,6 +1,5 @@
 // Equal concentric sections persist across the union of the two overlapping height intervals.
 Model CoaxialOverlap {
   units: mm
-  Profile outline = Circle2 { center: [0mm, 0mm]; radius: 5mm }
-  Extrude body { profile: outline; from: 0mm; to: 16mm }
+  Cylinder body { radius: 5mm; height: 16mm }
 }

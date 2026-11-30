@@ -1,9 +1,21 @@
-// In the section normal to the crease, the two offset planes meet in a sharp L.
+// The two outward offsets meet at the sharp outer corner of the section.
 Model ThickenedAngle {
   units: mm
   Concept Struct layout on XZ {
-    Polygon2 outline { points: [[-1mm, -1mm], [10mm, -1mm], [10mm, 0mm], [0mm, 0mm], [0mm, 10mm], [-1mm, 10mm]] }
+    Rect2 foot { center: [4.5mm, -0.5mm]; size: [11mm, 1mm] }
+    Rect2 upright { center: [-0.5mm, 4.5mm]; size: [1mm, 11mm] }
+    Point2 heel { position: [0mm, 0mm] }
   }
-  Profile section using layout { Loop Outer { outline |> TraceLoop } }
+  Profile section using layout {
+    Loop Outer {
+      foot.Bottom
+        |> foot.Right as Toe
+        |> foot.Top to heel as FootSeat
+        |> upright.Right to upright.TopRight as UprightSeat
+        |> upright.Top as Crown
+        |> upright.Left
+        |> Close
+    }
+  }
   Extrude body { profile: section; from: -8mm; to: 0mm }
 }

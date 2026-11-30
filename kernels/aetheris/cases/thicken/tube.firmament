@@ -1,10 +1,6 @@
-// Radial thickening of the cylindrical sheet gives an annular meridian.
+// The sheet at radius 5mm thickens outward by 1mm.
 Model ThickenedTube {
   units: mm
-  Axis spindle { origin: [0mm, 0mm, 0mm]; direction: [0, 0, 1] }
-  Concept Struct layout on XZ {
-    Rect2 section { center: [5.5mm, 5mm]; size: [1mm, 10mm] }
-  }
-  Profile meridian using layout { Loop Outer { section |> TraceLoop } }
-  Revolve body { profile: meridian; about: spindle; angle: full }
+  Profile section = Circle2 { center: [0mm, 0mm]; radius: 6mm }
+  Extrude<Hollow> body { profile: section; from: 0mm; to: 10mm; wallThickness: 1mm; openings: [Top, Bottom] }
 }

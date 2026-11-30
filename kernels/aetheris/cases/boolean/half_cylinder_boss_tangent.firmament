@@ -1,14 +1,18 @@
-// Both solids span the same z interval. Trace their common exterior at z = 0.
 Model TangentBoss {
   units: mm
-  Path perimeter {
-    start: Point2(0mm, 0mm)
-    heading: 0deg
-    Line bottom { length: 10mm }
-    Arc nose { Turn: 180deg; Radius: 5mm }
-    Line top { length: 10mm }
-    Close back
+  Concept Struct layout on XY {
+    Square2 stock { center: [5mm, 5mm]; size: 10mm }
+    Point2 bossCenter { position: [10mm, 5mm] }
+    Circle2 boss { center: bossCenter; radius: 5mm }
   }
-  Profile section { Loop Outer { perimeter |> TraceLoop } }
+  Profile section using layout {
+    Loop Outer {
+      stock.Bottom
+        |> boss from stock.BottomRight to stock.TopRight
+        |> stock.Top
+        |> stock.Left
+        |> Close
+    }
+  }
   Extrude body { profile: section; from: 0mm; to: 10mm }
 }
