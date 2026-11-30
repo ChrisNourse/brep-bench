@@ -172,10 +172,11 @@ pre.code .m { color: var(--hl-macro); }
 .legend { color: var(--muted); font-size: 0.9em; margin: 0 0 8px; }
 
 /* the overview's outcomes cell: a bar a case, time above the middle and memory below (overview.js) */
-td.spark { padding-top: 4px; padding-bottom: 4px; line-height: 0; }
-canvas.spark { display: block; cursor: pointer; }
+td.spark, td.sums { --spark-h: 64px; padding-top: 4px; padding-bottom: 4px; }
+td.spark { line-height: 0; }
+canvas.spark { display: block; width: 280px; height: var(--spark-h); cursor: pointer; }
 /* its totals beside it, time level with the upper half and memory with the lower */
-td.sums span { display: block; line-height: 32px; }
+td.sums span { display: block; line-height: calc(var(--spark-h) / 2); }
 
 /* the overview's table of categories by kernels */
 table.grid-cats td.c { min-width: 96px; }

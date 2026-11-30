@@ -123,11 +123,9 @@ function sumCell(k) {
   let memory = 0;
   let timed = 0;
   let measured = 0;
-  k.outcomes.forEach((o, i) => {
-    if (o === 'missing') return;
-    if (k.built[i] != null) { time += k.built[i]; timed++; }
-    if (k.mb[i] != null) { memory += k.mb[i]; measured++; }
-  });
+  // a missing case has neither
+  for (const t of k.built) if (t != null) { time += t; timed++; }
+  for (const m of k.mb) if (m != null) { memory += m; measured++; }
   const of = (n, what) => `${what} over ${n} case${n === 1 ? '' : 's'}`;
   return `<td class='num sums' data-v=${timed ? time : ''}><span title='${esc(of(timed, 'its own time'))}'>${
     timed ? totalText(time) : '–'}</span><span class=muted title='${esc(measured
@@ -222,23 +220,22 @@ function categories(b) {
 // key's order and slowest first within each group, the kernel's own time (`built`) rising from
 // the middle and its run's peak memory (`mb`) hanging from it, a missing case a stub each way.
 // Heights are logarithmic, on scales every kernel shares (`sparkScale`), so rows compare.
-const SPARK = { width: 280, height: 64 };
+// The cell's size is its canvas's, set in style.css (`--spark-h`).
 // how opaque the memory below the middle is drawn, so it reads apart from the time above it
 const SPARK_MEMORY_ALPHA = 0.5;
+// each outcome group's place in the key, which orders a cell's bars
+const GROUP_RANK = Object.fromEntries(GROUPS.map((g, j) => [g.key, j]));
 
 /** The scales of the outcomes cells: their time from the finest the harness keeps (board.js's
  * FINE_TIME_FLOOR) to the longest any kernel took, their memory from the least any run used to
- * the most, each `[low, high]`. */
+ * the most, each `[low, high]`.  A missing case has neither. */
 function sparkScale(b) {
   let tHi = 0;
   let mLo = Infinity;
   let mHi = 0;
   for (const k of b.ran) {
-    k.outcomes.forEach((o, i) => {
-      if (o === 'missing') return;
-      if (k.built[i] != null) tHi = Math.max(tHi, k.built[i]);
-      if (k.mb[i] != null && k.mb[i] > 0) { mLo = Math.min(mLo, k.mb[i]); mHi = Math.max(mHi, k.mb[i]); }
-    });
+    for (const t of k.built) if (t != null) tHi = Math.max(tHi, t);
+    for (const m of k.mb) if (m > 0) { mLo = Math.min(mLo, m); mHi = Math.max(mHi, m); }
   }
   if (!(mHi > mLo)) { mLo = 1; mHi = 1000; }
   return { t: [FINE_TIME_FLOOR, Math.max(tHi, FINE_TIME_FLOOR * 10)], mb: [mLo, mHi] };
@@ -246,11 +243,9 @@ function sparkScale(b) {
 
 /** Kernel `k`'s cases' indices in the order its outcomes cell draws them. */
 function sparkOrder(k) {
-  const rank = Object.fromEntries(GROUPS.map((g, j) => [g.key, j]));
+  const rank = k.outcomes.map((o) => GROUP_RANK[groupOf(o)]);
   const slow = (i) => k.built[i] ?? -1;
-  return k.outcomes.map((o, i) => i)
-    .sort((i, j) => rank[groupOf(k.outcomes[i])] - rank[groupOf(k.outcomes[j])]
-      || slow(j) - slow(i) || i - j);
+  return rank.map((r, i) => i).sort((i, j) => rank[i] - rank[j] || slow(j) - slow(i) || i - j);
 }
 
 /** Draws the outcomes cells' graphs on `canvases` (each naming its kernel), and says of the case
@@ -264,17 +259,16 @@ function sparks(b, scale, canvases, tip) {
   // a height in [0, 1] of `x` between `lo` and `hi` on a logarithmic scale
   const frac = (x, [lo, hi]) => Math.min(1, Math.max(0,
     Math.log(Math.max(x, lo) / lo) / Math.log(hi / lo)));
+  // the theme's colours and the pixel ratio, read once a full paint rather than on every hover
+  let ink = null;
 
   function paint(cell) {
     const { canvas, k, order, lit } = cell;
-    const ratio = window.devicePixelRatio || 1;
-    canvas.style.width = `${SPARK.width}px`;
-    canvas.style.height = `${SPARK.height}px`;
-    const W = canvas.width = Math.round(SPARK.width * ratio);
-    const H = canvas.height = Math.round(SPARK.height * ratio);
+    const { colours, fg, ratio } = ink;
+    const W = canvas.width;
+    const H = canvas.height;
     const ctx = canvas.getContext('2d');
-    const colours = markColours();
-    const style = getComputedStyle(document.documentElement);
+    ctx.clearRect(0, 0, W, H);
     const px = Math.max(1, Math.round(ratio));
     // a hairline of surface along the middle, time above it and memory below
     const up = Math.round(H / 2) - Math.ceil(px / 2);
@@ -294,8 +288,10 @@ function sparks(b, scale, canvases, tip) {
         ctx.fillRect(x, down, w, px);
         return;
       }
+      // a time no finer than its run was kept to (board.js's `timeFloor`), as the mean takes it
       const t = k.built[i];
-      const above = t == null ? px : Math.max(px, Math.round(frac(t, scale.t) * up));
+      const above = t == null ? px
+        : Math.max(px, Math.round(frac(Math.max(t, k.timeFloor[i]), scale.t) * up));
       ctx.fillRect(x, up - above, w, above);
       const mb = k.mb[i];
       if (mb != null) {
@@ -308,7 +304,7 @@ function sparks(b, scale, canvases, tip) {
       // the bar pointed at, marked at the top and the bottom
       const x = edge(lit);
       const w = Math.max(px, edge(lit + 1) - x);
-      ctx.fillStyle = style.getPropertyValue('--fg').trim();
+      ctx.fillStyle = fg;
       ctx.fillRect(x, 0, w, px);
       ctx.fillRect(x, H - px, w, px);
     }
@@ -323,16 +319,15 @@ function sparks(b, scale, canvases, tip) {
     const { canvas, k } = cell;
     canvas.addEventListener('mousemove', (event) => {
       const j = hit(cell, event);
-      if (j !== cell.lit) { cell.lit = j; paint(cell); }
       if (j == null) { tip.hidden = true; return; }
-      const i = cell.order[j];
-      const c = b.cases[i];
-      const o = k.outcomes[i];
-      const ran = o === 'missing' ? '' : `<div>time ${secondsText(k.built[i])} · memory ${
-        k.mb[i] == null ? 'not recorded' : megabytesText(k.mb[i])}</div>`;
-      const extra = [k.workaround[i] && `† ${k.workaround[i]}`, k.why[i]].filter(Boolean).join(' · ');
-      tip.innerHTML = `<b>${esc(c.title)}</b><span class=muted>${esc(c.id)}</span>
-        <div><strong>${esc(k.name)}: ${o}</strong>${extra ? ` <span class=muted>${esc(extra)}</span>` : ''}</div>${ran}`;
+      if (j !== cell.lit) {
+        cell.lit = j;
+        paint(cell);
+        const i = cell.order[j];
+        const ran = k.outcomes[i] === 'missing' ? '' : `<div>time ${secondsText(k.built[i])} · memory ${
+          k.mb[i] == null ? 'not recorded' : megabytesText(k.mb[i])}</div>`;
+        tip.innerHTML = `${caseHead(b.cases[i])}<div><strong>${outcomeText(k, i)}</strong></div>${ran}`;
+      }
       tip.hidden = false;
       placeTip(tip, event);
     });
@@ -345,9 +340,28 @@ function sparks(b, scale, canvases, tip) {
       if (j != null) location.href = casePage(b.cases[cell.order[j]].id, k.name);
     });
   }
-  const all = () => cells.forEach(paint);
+  function all() {
+    const ratio = window.devicePixelRatio || 1;
+    const fg = getComputedStyle(document.documentElement).getPropertyValue('--fg').trim();
+    ink = { colours: markColours(), fg, ratio };
+    for (const cell of cells) {
+      cell.canvas.width = Math.round(cell.canvas.clientWidth * ratio);
+      cell.canvas.height = Math.round(cell.canvas.clientHeight * ratio);
+      paint(cell);
+    }
+  }
   all();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
+}
+
+/** A case, as a tooltip heads it: its title, and its id under it. */
+const caseHead = (c) => `<b>${esc(c.title)}</b><span class=muted>${esc(c.id)}</span>`;
+
+/** What kernel `k` had of case `i`, as a tooltip says it: its outcome, then its workaround and why
+ * it was refused or failed. */
+function outcomeText(k, i) {
+  const extra = [k.workaround[i] && `† ${k.workaround[i]}`, k.why[i]].filter(Boolean).join(' · ');
+  return `${esc(k.name)}: ${k.outcomes[i]}${extra ? ` <span class=muted>${esc(extra)}</span>` : ''}`;
 }
 
 // The strip: a column a case, grouped by category with a column's gap between them and each
@@ -453,13 +467,10 @@ function strip(b, canvas, tip) {
     if (!h) { tip.hidden = true; return; }
     const c = b.cases[h.i];
     const lines = ran.map((k, r) => {
-      const o = k.outcomes[h.i];
-      const extra = [k.workaround[h.i] && `† ${k.workaround[h.i]}`, k.why[h.i]]
-        .filter(Boolean).join(' · ');
-      const text = `${esc(k.name)}: ${o}${extra ? ` <span class=muted>${esc(extra)}</span>` : ''}`;
+      const text = outcomeText(k, h.i);
       return r === h.row ? `<div><strong>${text}</strong></div>` : `<div>${text}</div>`;
     }).join('');
-    tip.innerHTML = `<b>${esc(c.title)}</b><span class=muted>${esc(c.id)}</span>${lines}`;
+    tip.innerHTML = `${caseHead(c)}${lines}`;
     tip.hidden = false;
     placeTip(tip, event);
   });
