@@ -1,3 +1,2 @@
 # The cases next.BREP builds by working around a feature it lacks, and what that is
 # (SPEC.md, "A workaround is flagged").
-"swept/cone-spun-about-a-line-through-it" = "no sweep of a solid turned about a line through it"
