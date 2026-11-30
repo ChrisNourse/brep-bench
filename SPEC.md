@@ -190,6 +190,22 @@ the solid its faces wind round.
 The case's page shows the reference as an entry beside the kernels' (it is not graded), and its
 viewer can draw the reference over any kernel's solid.
 
+### A given solid
+
+A case may start from another case's reference shape, where what it asks is done to that solid
+(swept, cut, moved) and building the solid itself is not the question: `given =
+"integration/benchy"` in its header names the case whose `reference` is the solid it starts from,
+and the description says so and what is done to it (`swept/tumbling-benchy`).
+
+The given solid is the one thing an implementation may read at run time. It reads the given case's
+reference file (the runner runs from the repository's root, so `cases/integration/benchy.step.gz`)
+with its kernel's own STEP reader, as a user of the kernel would take in a supplier's part, and
+uses the solid it reads as the kernel reads it: not repaired, rebuilt or refitted outside the
+kernel. Unpacking the gzip is not reading the solid, and may be done however is convenient. A
+kernel that reads no STEP, or whose reader refuses the file, refuses the case: a solid built in the
+given one's place, such as the kernel's own implementation of the given case, is another solid.
+Reading the file is part of building the case, and is timed with it.
+
 ## An implementation
 
 Each kernel lives in `kernels/<kernel>/`, listed in `kernels.json`. The directory holds a runner and

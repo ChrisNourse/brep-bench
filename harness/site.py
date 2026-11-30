@@ -375,6 +375,13 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
     description = markdown.render(c["description"])
     out.append(f"<div class=description>{description}</div>")
     exp = c["expect"]
+    # a given solid (SPEC.md): the case starts from another case's reference, read, not built
+    if c.get("given"):
+        g = c["given"]
+        out.append("<p><strong>A given solid.</strong> This case starts from the solid of "
+                   f"<a href='{up}cases/{e(g)}.html'>{e(g)}</a>, which each implementation reads "
+                   "from that case's reference file with its kernel's own STEP reader rather than "
+                   "builds; a kernel that reads no STEP refuses.</p>")
     # a reference shape (SPEC.md): each result's likeness to it, shown beside its lines
     ref_path, mesh_path = likeness.reference(c), likeness.reference_mesh(c)
     ref = likeness.triangles(mesh_path) if mesh_path else None

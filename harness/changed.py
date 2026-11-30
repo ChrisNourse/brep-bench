@@ -12,6 +12,8 @@ changed decides it:
 - a case (cases/<case>.md), added or changed in its header (what is graded: its closed forms,
   whether it is settled): every kernel runs it again. A change to its description alone runs
   nothing: no result holds it, and the site, made again every time, reads it from the file;
+- a given solid's file (the `reference` of a case another names as its `given`): every kernel
+  runs each case that starts from it again;
 - a kernel's implementation of a case: that kernel runs that case again;
 - anything else of a kernel's (kernels/<kernel>/): that kernel runs every case again, except its
   workarounds.toml and elegance.toml, which only the site reads;
@@ -38,6 +40,7 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from suite import ROOT, cases, implements, kernels  # noqa: E402
@@ -110,12 +113,30 @@ def implementation(pattern):
     return re.compile(out + "$")
 
 
+def _reference_files(case):
+    """The files a reference case names in its header (its `reference`), beside its file."""
+    with open(case["path"], encoding="utf-8") as f:
+        meta = header(f.read())
+    got = tomllib.loads(meta or "").get("reference")
+    return [got] if got else []
+
+
 def plan(paths, results_dir, old_kernels=None, described=()):
     """What to run for `paths` changed; `old_kernels`, the kernels by name before them, is needed
     when kernels.json is among them (without it, the whole suite runs). `described` is the cases
     among `paths` changed only in their description, which need nothing run."""
     runnable = [k for k in kernels() if k.get("command")]
-    ids = [c["id"] for c in cases()]
+    every = cases()
+    ids = [c["id"] for c in every]
+    # a case's given solid, by the files it is read from (SPEC.md, "A given solid"): a change to
+    # one runs every case starting from it again
+    givens = {}
+    for c in every:
+        if c.get("given"):
+            folder = "cases/" + c["given"].rpartition("/")[0] + "/"
+            ref = next((r for r in every if r["id"] == c["given"]), None)
+            for f in (ref and _reference_files(ref)) or ():
+                givens.setdefault(folder + f, set()).add(c["id"])
     if paths is None or WHOLE_SUITE & set(paths) or any(p.startswith(MEASURER) for p in paths):
         return {"full": True}
     if "kernels.json" in paths and old_kernels is None:
@@ -151,6 +172,10 @@ def plan(paths, results_dir, old_kernels=None, described=()):
                     run.setdefault(k["name"], set()).add(cid)
             else:
                 removed.add(cid)
+            continue
+        if path in givens:
+            for k in runnable:
+                run.setdefault(k["name"], set()).update(givens[path])
             continue
         if path in owner:
             name, cid = owner[path]
