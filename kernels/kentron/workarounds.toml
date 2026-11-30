@@ -11,6 +11,7 @@
 "loft/square-spire-on-four-guides" = "no loft along guides"
 "loft/square-to-octagon" = "no loft pairing a corner with a side"
 "loft/square-to-round" = "no loft pairing a corner with an arc or a side with a point"
+"loft/square-to-round-three-times-larger" = "no loft pairing a corner with an arc or a side with a point"
 "nurbs/drum-in-a-nurbs-sleeve" = "no face closed on the seam of a clamped surface"
 "nurbs/lens-of-two-nurbs-balls" = "no face closed on the seam of a clamped surface"
 "offset/nurbs-ball-grown" = "no face closed on the seam of a clamped surface"

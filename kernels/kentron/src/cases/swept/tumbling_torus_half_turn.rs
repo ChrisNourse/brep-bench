@@ -4,8 +4,9 @@
 //! (cos 20°, sin 20° cos 30°, sin 20° sin 30°), for t from −90° to 90°.
 //!
 //! The motion is given by its places (`shared::swept::tumble`, a `sweep::RigidMotion::Carried`)
-//! for kentron's sweep of a solid (`sweep::solid`), which refuses it: the curves where the motion grazes the tool move over it, so its envelope is
-//! no product of a fixed curve and the motion, and kentron's sweep builds only those.
+//! for kentron's sweep of a solid (`sweep::solid`). The curves where the motion grazes the torus
+//! move over it, so kentron sweeps the torus as the points within its tube's radius of the
+//! surface its core circle sweeps.
 use crate::bench::{d, frame, p};
 use crate::shared::swept::tumble;
 use kentron::math::{Axis, Direction};
