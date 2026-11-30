@@ -99,8 +99,8 @@ logarithms); most of the rest are unsettled.
   out by a second motion.
 - **Motions beyond a screw:** paths of pieces, frames along a spline (a key, a leaning bull-nose, a
   wheel), a lead that grows, a cube tumbling, a square on a planet carrier, a spline that loops over
-  itself, and #3DBenchy itself, given as its STEP file, rolled, pitched and yawed at once along a
-  spline: every one of its 1385 faces an envelope.
+  itself, and a challenge for a kernel that has built #3DBenchy: the boat rolled, pitched and yawed
+  at once along a spline, every one of its 1385 faces an envelope.
 - **Trims and folds:** a ring pushed in past the lean where its outline cusps, a ball screwed round a
   helix tighter than itself, a thread so fine its crests are sharp, a cube spun about its diagonal
   into a sealed void of two cones and a hyperboloid, a helical tunnel sealed inside a rod.

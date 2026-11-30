@@ -31,9 +31,9 @@ def read_case(path):
                    if meta.get("settled", True) else None),
         # how near a result's measures must be to pass, where the case says (else run.py's EXACT)
         "tolerance": meta.get("tolerance"),
-        # the case whose reference is the solid this one starts from, read by the implementation
-        # with its kernel's STEP reader (SPEC.md, "A given solid"); None where it starts from none
-        "given": meta.get("given"),
+        # a challenge's: the case a kernel must pass before it is run on this one (SPEC.md, "A
+        # challenge"); None for a case open to every kernel
+        "requires": meta.get("requires"),
         "description": body.strip(),
         "path": path,
     }

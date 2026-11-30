@@ -1,19 +1,22 @@
 +++
 title = "#3DBenchy tumbled along a spline"
-tags = ["swept", "solid-sweep", "tumble", "general-motion", "spline", "given", "part", "envelope", "self-intersecting"]
+tags = ["swept", "solid-sweep", "tumble", "general-motion", "spline", "challenge", "part", "envelope", "self-intersecting"]
 origin = "the tumbling cube and torus (swept/tumbling-cube, swept/tumbling-torus) with #3DBenchy (integration/benchy) as the body"
-given = "integration/benchy"
+requires = "integration/benchy"
+tolerance = 2e-5
 settled = false
 +++
 
 The solid #3DBenchy fills as it tumbles through space: it rolls, pitches and yaws at three rates at
 once while it is carried along a spline.
 
-The boat is the solid of `integration/benchy`, its designer's own B-rep of 1385 faces (361 B-spline
-surfaces and 506 surfaces of extrusion among them), as it lies in that case's `benchy.step.gz`: its
-keel on the plane z = 0, its bow toward +x, symmetric about y = 0. It is **given**, not built
-(SPEC.md, "A given solid"): an implementation reads it from that file with its kernel's own STEP
-reader, and a kernel that reads no STEP refuses.
+The boat is #3DBenchy as `integration/benchy` has it: its designer's own B-rep of 1385 faces (361
+B-spline surfaces and 506 surfaces of extrusion among them), its keel on the plane z = 0, its bow
+toward +x, symmetric about y = 0. This case is a **challenge** (SPEC.md, "A challenge"), open only
+to a kernel that passes `integration/benchy`: each builds its own boat, as its implementation of
+that case does, and tumbles it. Nothing is read at run time. A boat that passes is the reference
+only within 2e-5, so the answer can be known no closer: the case's tolerance is 2e-5, as
+`integration/benchy`'s is, and two kernels agreeing within it settle it.
 
 Its pivot is the point o = (0, 0, 15), on its plane of symmetry near its centre of gravity (1.38,
 0, 13.52). The boat moves by one parameter t, run from 0 to 1. At t it is placed so:

@@ -375,13 +375,16 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
     description = markdown.render(c["description"])
     out.append(f"<div class=description>{description}</div>")
     exp = c["expect"]
-    # a given solid (SPEC.md): the case starts from another case's reference, read, not built
-    if c.get("given"):
-        g = c["given"]
-        out.append("<p><strong>A given solid.</strong> This case starts from the solid of "
-                   f"<a href='{up}cases/{e(g)}.html'>{e(g)}</a>, which each implementation reads "
-                   "from that case's reference file with its kernel's own STEP reader rather than "
-                   "builds; a kernel that reads no STEP refuses.</p>")
+    # a challenge (SPEC.md): open only to the kernels that pass the case it requires
+    if c.get("requires"):
+        need = c["requires"]
+        open_ = [r["kernel"] for r in results
+                 if (r["rows"].get(need) or {}).get("outcome") == "pass"]
+        who = (f"Open now to {', '.join(e(k) for k in open_)}." if open_
+               else "No kernel passes it yet.")
+        out.append("<p><strong>A challenge.</strong> This case is open only to a kernel that passes "
+                   f"<a href='{up}cases/{e(need)}.html'>{e(need)}</a>, which builds the solid it "
+                   f"starts from as it did there; for the rest it is locked. {who}</p>")
     # a reference shape (SPEC.md): each result's likeness to it, shown beside its lines
     ref_path, mesh_path = likeness.reference(c), likeness.reference_mesh(c)
     ref = likeness.triangles(mesh_path) if mesh_path else None
@@ -906,7 +909,8 @@ def entry(en, exp):
 
     out.append("<h3>Notes</h3>")
     why = row.get("why") if row else ""
-    out.append(f"<p><span class='badge {o}'>{o}</span> {e(why or MEANS[o])}</p>")
+    word = "locked" if row and row.get("locked") else o
+    out.append(f"<p><span class='badge {o}'>{word}</span> {e(why or MEANS[o])}</p>")
     if en["wa"]:
         out.append(f"<p><strong>Workaround †</strong> {e(en['wa'])}</p>")
     if en["neat"]:

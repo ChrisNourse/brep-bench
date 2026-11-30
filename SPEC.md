@@ -190,21 +190,19 @@ the solid its faces wind round.
 The case's page shows the reference as an entry beside the kernels' (it is not graded), and its
 viewer can draw the reference over any kernel's solid.
 
-### A given solid
+### A challenge
 
-A case may start from another case's reference shape, where what it asks is done to that solid
-(swept, cut, moved) and building the solid itself is not the question: `given =
-"integration/benchy"` in its header names the case whose `reference` is the solid it starts from,
-and the description says so and what is done to it (`swept/tumbling-benchy`).
+A case may be a **challenge**, open only to a kernel that has passed another case:
+`requires = "integration/benchy"` in its header. It asks something more of that case's solid
+(`swept/tumbling-benchy` tumbles the boat), and each kernel starts from the solid it built there,
+made by the same code (a helper shared by its two implementations, as any is), reading nothing at
+run time. So the harder case is never asked of a kernel that cannot yet make what it starts from.
 
-The given solid is the one thing an implementation may read at run time. It reads the given case's
-reference file (the runner runs from the repository's root, so `cases/integration/benchy.step.gz`)
-with its kernel's own STEP reader, as a user of the kernel would take in a supplier's part, and
-uses the solid it reads as the kernel reads it: not repaired, rebuilt or refitted outside the
-kernel. Unpacking the gzip is not reading the solid, and may be done however is convenient. A
-kernel that reads no STEP, or whose reader refuses the file, refuses the case: a solid built in the
-given one's place, such as the kernel's own implementation of the given case, is another solid.
-Reading the file is part of building the case, and is timed with it.
+The harness runs a kernel on a challenge only where its result on the required case is a pass, in
+the same run or the last one; elsewhere the challenge is *locked* for that kernel: recorded as
+missing, whatever files it has, with the case it waits on, and shown so. A run of the required
+case runs the challenge again (`harness/changed.py`). Where the required case's answer is known
+only to a tolerance, the challenge's is known no closer, and its `tolerance` says so.
 
 ## An implementation
 
