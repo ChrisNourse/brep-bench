@@ -68,4 +68,49 @@ fn main() {
         .and_then(|p| p.lines().find_map(|l| l.strip_prefix("version = \"")))
         .map_or("unknown", |v| v.trim_end_matches('"'));
     println!("cargo:rustc-env=KERNEL_VERSION={version}");
+
+    link_smaller();
+}
+
+/// Linker options that make the binary smaller and change no instruction in it: identical
+/// functions are kept once (the kernel's generics repeat many), and the unwinding tables are left
+/// out (the release profile aborts on a panic, so nothing reads them). Each is passed only if this
+/// toolchain's linker takes it and the program it links runs; a linker that does not is left
+/// alone, and the binary is then only larger.
+fn link_smaller() {
+    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    let script = out.join("no-unwind-tables.ld");
+    fs::write(&script, "SECTIONS { /DISCARD/ : { *(.eh_frame) } } INSERT AFTER .text;\n").unwrap();
+    let options: [(&str, Vec<String>); 2] = [
+        ("identical functions kept once", vec!["-Wl,--icf=all".into()]),
+        (
+            "unwinding tables left out",
+            vec![format!("-Wl,-T,{}", script.display()), "-Wl,--no-eh-frame-hdr".into()],
+        ),
+    ];
+    for (name, args) in options {
+        if links_and_runs(&out, &args) {
+            for a in &args {
+                println!("cargo:rustc-link-arg-bins={a}");
+            }
+        } else {
+            println!("cargo:warning=this linker does not take: {name}");
+        }
+    }
+}
+
+/// Whether a program linked with `args` builds and runs here.
+fn links_and_runs(out: &Path, args: &[String]) -> bool {
+    if std::env::var("TARGET").ok() != std::env::var("HOST").ok() {
+        return false;
+    }
+    let (src, exe) = (out.join("probe.rs"), out.join("probe"));
+    fs::write(&src, "fn main() { println!(\"{}\", std::env::args().count()); }\n").unwrap();
+    let mut rustc = std::process::Command::new(std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into()));
+    rustc.arg(&src).arg("-o").arg(&exe).args(["-C", "panic=abort", "-C", "opt-level=1"]);
+    for a in args {
+        rustc.arg("-C").arg(format!("link-arg={a}"));
+    }
+    let built = rustc.output().is_ok_and(|o| o.status.success());
+    built && std::process::Command::new(&exe).output().is_ok_and(|o| o.status.success() && o.stdout == b"1\n")
 }
