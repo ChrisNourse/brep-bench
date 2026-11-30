@@ -1,5 +1,20 @@
 Model HollowLBlock {
   units: mm
-  Profile outline = Polygon2 { points: [[0mm, 0mm], [20mm, 0mm], [20mm, 5mm], [5mm, 5mm], [5mm, 15mm], [0mm, 15mm]] }
-  Extrude<Hollow> body { profile: outline; from: 0mm; to: 8mm; wallThickness: 1mm; openings: [Top] }
+  Concept Struct layout on XY {
+    Rect2 foot { center: [10mm, 2.5mm]; size: [20mm, 5mm] }
+    Rect2 upright { center: [2.5mm, 7.5mm]; size: [5mm, 15mm] }
+    Point2 heel { position: [5mm, 5mm] }
+  }
+  Profile section using layout {
+    Loop Outer {
+      foot.Bottom
+        |> foot.Right as Toe
+        |> foot.Top to heel as FootSeat
+        |> upright.Right to upright.TopRight as UprightSeat
+        |> upright.Top as Crown
+        |> upright.Left
+        |> Close
+    }
+  }
+  Extrude<Hollow> body { profile: section; from: 0mm; to: 8mm; wallThickness: 1mm; openings: [Top] }
 }

@@ -1,5 +1,9 @@
 Model OpenCylinder {
   units: mm
-  Profile outline = Circle2 { center: [0mm, 0mm]; radius: 5mm }
-  Extrude<Hollow> body { profile: outline; from: 0mm; to: 10mm; wallThickness: 1mm; openings: [Top] }
+  Cylinder<Hollow> body {
+    radius: 5mm
+    height: 10mm
+    wallThickness: 1mm
+    openings: [Top]
+  }
 }
