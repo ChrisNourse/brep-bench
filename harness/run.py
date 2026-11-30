@@ -7,7 +7,7 @@
     python3 harness/run.py --plan plan.json    # what harness/changed.py says changed
 
 A kernel's runner is asked for each case it has an implementation of (SPEC.md); a case it has none
-of is missing. Writes results/<kernel>.json after a run of the whole suite (not of a part,
+of is missing, and so is a challenge it has not passed the case of (SPEC.md, "A challenge"). Writes results/<kernel>.json after a run of the whole suite (not of a part,
 `--case`), or folds a plan's runs into the last one (`--plan`), and keeps each result's triangles
 as results/meshes/<kernel>/<case>.stl for the drawings and the viewer.
 
@@ -783,14 +783,56 @@ def step_said(row):
 
 
 def run_kernel(k, chosen, timeout, one_core=None, mass_timeout=MASS_TIMEOUT, jobs=JOBS):
+    """Run `chosen` cases with kernel `k` (`run_cases`): its rows, one per case, in case order. A
+    challenge (SPEC.md, "A challenge") is run after the rest, and only where the case it requires
+    passed, in this run or else in the kernel's last results; elsewhere it is locked: missing,
+    with the case it waits on, and its runner is not asked."""
+    gated = [c for c in chosen if c.get("requires")]
+    cache = MassCache(k["name"], mass_timeout, jobs) if k.get("step") is True else None
+    rows = run_cases(k, [c for c in chosen if not c.get("requires")], timeout, one_core, jobs,
+                     cache)
+    outcome = {row["case"]: row["outcome"] for row in last_rows(k["name"])}
+    outcome.update({row["case"]: row["outcome"] for row in rows})
+    open_ = [c for c in gated if outcome.get(c["requires"]) == "pass"]
+    rows += run_cases(k, open_, timeout, one_core, jobs, cache) if open_ else []
+    for c in gated:
+        if c in open_:
+            continue
+        keep = os.path.join(ROOT, "results", "meshes", k["name"], c["id"])
+        for ext in (".stl", STEP_SUFFIX, ".step"):
+            if os.path.exists(keep + ext):
+                os.remove(keep + ext)
+        why = f"locked: open only to a kernel that passes {c['requires']}"
+        row = row_of(c, "missing", why, None, None, None, None, UNPINNED)
+        row["locked"] = c["requires"]
+        rows.append(row)
+        print(f"{k['name']:<14} {'locked':<8} {c['id']:<44} {'':33} {why}", flush=True)
+    if cache:
+        if cache.hits:
+            print(f"{k['name']:<14} {cache.hits} STEP files measured before, and not again",
+                  flush=True)
+        cache.save(prune=len(chosen) == len(cases()))
+    order = {c["id"]: i for i, c in enumerate(chosen)}
+    return sorted(rows, key=lambda row: order[row["case"]])
+
+
+def last_rows(name):
+    """Kernel `name`'s rows in its last results, or none."""
+    path = os.path.join(ROOT, "results", name + ".json")
+    if not os.path.exists(path):
+        return []
+    with open(path) as f:
+        return json.load(f).get("cases", [])
+
+
+def run_cases(k, chosen, timeout, one_core, jobs, cache):
     """Run `chosen` cases with kernel `k`: its rows, one per case, in case order. Every case's timed
     run comes first, one after another, so that nothing else runs beside them; then the STEP
-    files they wrote are measured, `jobs` at once, each in `mass_timeout` seconds (`MassCache`),
-    and graded. With `one_core`, a core's number, each case it builds (passes, builds or answers
+    files they wrote are measured, `jobs` at once, through `cache` (a `MassCache`, None for a
+    kernel that writes no STEP), and graded. With `one_core`, a core's number, each case it builds (passes, builds or answers
     wrong, or writes a STEP to be measured) is run again on that core alone for
     `one_core_seconds`."""
     writes_step = k.get("step") is True
-    cache = MassCache(k["name"], mass_timeout, jobs) if writes_step else None
     work = tempfile.mkdtemp(prefix="brep-bench-")
     first = []
     try:
@@ -826,11 +868,6 @@ def run_kernel(k, chosen, timeout, one_core=None, mass_timeout=MASS_TIMEOUT, job
             rows.append(row_of(c, outcome, why, reply, mesh, got.ran, got.made, one))
             print(f"{k['name']:<14} {outcome:<8} {c['id']:<44} {cost_of(got.ran)} {why[:70]}"
                   f"{step_said(rows[-1])}", flush=True)
-        if cache:
-            if cache.hits:
-                print(f"{k['name']:<14} {cache.hits} STEP files measured before, and not again",
-                      flush=True)
-            cache.save(prune=len(chosen) == len(cases()))
         return rows
     finally:
         shutil.rmtree(work, ignore_errors=True)

@@ -13,6 +13,7 @@ changed decides it:
   whether it is settled): every kernel runs it again. A change to its description alone runs
   nothing: no result holds it, and the site, made again every time, reads it from the file;
 - a kernel's implementation of a case: that kernel runs that case again;
+- whatever runs a case a challenge requires (SPEC.md, "A challenge") runs the challenge too;
 - anything else of a kernel's (kernels/<kernel>/): that kernel runs every case again, except its
   workarounds.toml and elegance.toml, which only the site reads;
 - a kernel's entry in kernels.json, added or changed in how it is built or run: that kernel runs
@@ -115,7 +116,8 @@ def plan(paths, results_dir, old_kernels=None, described=()):
     when kernels.json is among them (without it, the whole suite runs). `described` is the cases
     among `paths` changed only in their description, which need nothing run."""
     runnable = [k for k in kernels() if k.get("command")]
-    ids = [c["id"] for c in cases()]
+    every = cases()
+    ids = [c["id"] for c in every]
     if paths is None or WHOLE_SUITE & set(paths) or any(p.startswith(MEASURER) for p in paths):
         return {"full": True}
     if "kernels.json" in paths and old_kernels is None:
@@ -162,6 +164,10 @@ def plan(paths, results_dir, old_kernels=None, described=()):
                 # an implementation of a case that is gone needs nothing run
                 if not (k.get("source") and implementation(k["source"]).match(path)):
                     run[k["name"]] = set(ids)
+    # a challenge runs again wherever the case it requires does (SPEC.md, "A challenge"): a kernel
+    # that passes it now is run on the challenge, and one that no longer does is locked out
+    for got in run.values():
+        got.update(c["id"] for c in every if c.get("requires") in got)
     # a kernel with no results yet to add to runs every case
     for name in run:
         if not os.path.exists(os.path.join(results_dir, name + ".json")):

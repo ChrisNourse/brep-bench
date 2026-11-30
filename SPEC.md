@@ -190,6 +190,20 @@ the solid its faces wind round.
 The case's page shows the reference as an entry beside the kernels' (it is not graded), and its
 viewer can draw the reference over any kernel's solid.
 
+### A challenge
+
+A case may be a **challenge**, open only to a kernel that has passed another case:
+`requires = "integration/benchy"` in its header. It asks something more of that case's solid
+(`swept/tumbling-benchy` tumbles the boat), and each kernel starts from the solid it built there,
+made by the same code (a helper shared by its two implementations, as any is), reading nothing at
+run time. So the harder case is never asked of a kernel that cannot yet make what it starts from.
+
+The harness runs a kernel on a challenge only where its result on the required case is a pass, in
+the same run or the last one; elsewhere the challenge is *locked* for that kernel: recorded as
+missing, whatever files it has, with the case it waits on, and shown so. A run of the required
+case runs the challenge again (`harness/changed.py`). Where the required case's answer is known
+only to a tolerance, the challenge's is known no closer, and its `tolerance` says so.
+
 ## An implementation
 
 Each kernel lives in `kernels/<kernel>/`, listed in `kernels.json`. The directory holds a runner and
