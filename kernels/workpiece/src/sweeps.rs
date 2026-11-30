@@ -19,6 +19,20 @@ pub fn kernel(made: anyhow::Result<Solid>) -> Built {
     made.map_err(|why| Grade::Refused(format!("{why:#}")))
 }
 
+/// All that `tool` passes through as `motion` moves it, the solid itself (not cut from anything): the
+/// kernel's sweep, or its refusal; refused too where the kernel says the sheet it sews folds back
+/// inside what the tool passes through, which it does not trim, so that the solid would not be
+/// sound.
+pub fn swept_whole(tool: &Solid, motion: &workpiece_shape::moved::Motion, id: &str) -> Built {
+    if let Some(at) = workpiece_shape::moved::folded(tool, motion).map_err(|why| Grade::Refused(format!("{why:#}")))? {
+        return Err(Grade::Refused(format!(
+            "the kernel's sweep of the solid folds back inside what it passes through (at {at}), \
+             and it does not trim a folded sheet to where it is the boundary"
+        )));
+    }
+    kernel(workpiece_shape::moved::passed(tool, motion, id))
+}
+
 /// A curve the case itself gives, or how setting it up failed.
 pub fn given<T, E: std::fmt::Display>(made: Result<T, E>) -> Result<T, Grade> {
     made.map_err(|e| Grade::Crashed(format!("setup: {e}")))
