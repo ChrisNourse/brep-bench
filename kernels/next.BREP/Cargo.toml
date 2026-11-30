@@ -14,3 +14,11 @@ serde_json = "1"
 
 [profile.release]
 debug = 0
+# One optimisation unit across the kernel's crates, no unwinding (a runner that panics has failed
+# either way) and no symbols: 37.5 -> 23.7 MB. opt-level 2 is smaller than 3 and no slower on the
+# cases at the board's median; "s" and "z" are smaller still but measurably slower.
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = 2
