@@ -1,0 +1,12 @@
+Model EllipticBore {
+  units: mm
+  Concept Struct layout on XY {
+    Rect2 stock { center: [0mm, 0mm]; size: [24mm, 16mm] }
+    Ellipse2 bore { center: [0mm, 0mm]; axisLengths: [12mm, 6mm] }
+  }
+  Profile section using layout {
+    Loop Outer { stock |> TraceLoop }
+    Loop Inner { bore |> TraceLoop }
+  }
+  Extrude body { profile: section; from: 0mm; to: 8mm }
+}

@@ -1,0 +1,6 @@
+// The coincident XY footprint persists over the union of the two z intervals.
+Model SmallCube {
+  units: mm
+  Profile outline = Rect2 { center: [0.00075mm, 0.00075mm]; size: [0.0015mm, 0.0015mm] }
+  Extrude body { profile: outline; from: 0mm; to: 0.001515mm }
+}

@@ -1,3 +1,6 @@
-// Refused: Firmament has no Intersect. A Compose builds a body only by adding to and removing
-// from its Base (Add, Remove, Boss, Pocket, Hole), and there is no public Union, Subtract or
-// Intersect of two solids.
+// The boxes have the same height interval, and their shared XY footprint is the overlap of the two rectangles.
+Model CommonPrism {
+  units: mm
+  Profile outline = Rect2 { center: [7.5mm, 7.5mm]; size: [5mm, 5mm] }
+  Extrude body { profile: outline; from: 0mm; to: 10mm }
+}

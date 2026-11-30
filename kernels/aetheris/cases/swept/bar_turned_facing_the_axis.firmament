@@ -1,0 +1,10 @@
+// The rotating inside plane is tangent to the new cone at radius 10 + z tan(20deg).
+Model TurnedBarCut {
+  units: mm
+  Axis spindle { origin: [0mm, 0mm, 0mm]; direction: [0, 0, 1] }
+  Concept Struct layout on XZ {
+    Polygon2 outline { points: [[8mm, -1mm], [9.636029765733797mm, -1mm], [10.363970234266203mm, 1mm], [8mm, 1mm]] }
+  }
+  Profile section using layout { Loop Outer { outline |> TraceLoop } }
+  Revolve body { profile: section; about: spindle; angle: 60deg }
+}

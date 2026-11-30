@@ -1,0 +1,9 @@
+// The bore is sized at the mouth: its radius there is the neutral radius plus 20 tan(3deg).
+Model DraftedHole {
+  units: mm
+  Profile outline = Rect2 { center: [0mm, 0mm]; size: [30mm, 30mm] }
+  Compose body {
+    Base stock { profile: outline; from: 0mm; to: 20mm; role: Stock }
+    Hole<Shaft> bore { on: Top; center: [0mm, 0mm]; diameter: 14.096311171321648mm; end: ThroughAll; draft: 3deg }
+  }
+}

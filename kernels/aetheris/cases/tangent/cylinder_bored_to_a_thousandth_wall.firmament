@@ -1,0 +1,10 @@
+// The equal-length coaxial cut leaves one rectangular annular section.
+Model ThinWallTube {
+  units: mm
+  Axis spindle { origin: [0mm, 0mm, 0mm]; direction: [0, 0, 1] }
+  Concept Struct layout on XZ {
+    Rect2 section { center: [4.9995mm, 5mm]; size: [0.001mm, 10mm] }
+  }
+  Profile meridian using layout { Loop Outer { section |> TraceLoop } }
+  Revolve body { profile: meridian; about: spindle; angle: full }
+}

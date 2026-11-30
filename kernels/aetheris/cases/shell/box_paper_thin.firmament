@@ -1,0 +1,5 @@
+Model ThinWallBox {
+  units: mm
+  Profile outline = Rect2 { center: [5mm, 4mm]; size: [10mm, 8mm] }
+  Extrude<Hollow> body { profile: outline; from: 0mm; to: 6mm; wallThickness: 0.001mm; openings: [Top] }
+}

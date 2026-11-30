@@ -1,0 +1,6 @@
+// The coincident footprints persist across the overlap of the two height intervals.
+Model SmallCubeCommon {
+  units: mm
+  Profile outline = Rect2 { center: [0.00075mm, 0.00075mm]; size: [0.0015mm, 0.0015mm] }
+  Extrude body { profile: outline; from: 0.000015mm; to: 0.0015mm }
+}

@@ -1,0 +1,10 @@
+// Both end positions clear the block, so within the stock the flat tool sweeps a straight groove of its own width and engagement depth.
+Model EndMillSlot {
+  units: mm
+  Profile blank = Rect2 { center: [10mm, 0mm]; size: [20mm, 10mm] }
+  Profile kerf = Rect2 { center: [10mm, 0mm]; size: [30mm, 4mm] }
+  Compose body {
+    Base stock { profile: blank; from: 0mm; to: 10mm; role: Stock }
+    RemoveOffset<Prism> groove { Target: body; On: Top; Profile: kerf; Depth: 3mm }
+  }
+}

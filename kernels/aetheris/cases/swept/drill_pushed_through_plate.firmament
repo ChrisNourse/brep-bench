@@ -1,0 +1,9 @@
+// The drill translates along its own axis, carrying the full shank diameter through the plate.
+Model DrilledPlate {
+  units: mm
+  Profile blank = Rect2 { center: [10mm, 0mm]; size: [20mm, 10mm] }
+  Compose body {
+    Base stock { profile: blank; from: 0mm; to: 4mm; role: Stock }
+    Hole<Shaft> bore { on: Top; center: [10mm, 0mm]; diameter: 4mm; end: ThroughAll }
+  }
+}

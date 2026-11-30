@@ -1,0 +1,6 @@
+// For sharp walls, shelling inward from the outset exterior puts the inner walls on the five original faces.
+Model OutwardSharpBox {
+  units: mm
+  Profile outline = Rect2 { center: [5mm, 4mm]; size: [12mm, 10mm] }
+  Extrude<Hollow> body { profile: outline; from: -1mm; to: 6mm; wallThickness: 1mm; openings: [Top] }
+}

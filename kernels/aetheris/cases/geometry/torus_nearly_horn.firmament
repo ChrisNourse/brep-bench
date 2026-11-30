@@ -1,0 +1,15 @@
+Model NearlyHornTorus {
+  units: mm
+  Axis spindle { origin: [0mm, 0mm, 0mm]; direction: [0, 0, 1] }
+  Concept Struct layout on XZ {
+    Point2 outer { position: [9.99mm, 0mm] }
+    Point2 inner { position: [0.01mm, 0mm] }
+    Point2 center { position: [5mm, 0mm] }
+    Arc2 upperArc { center: center; from: outer; to: inner }
+    Arc2 lowerArc { center: center; from: inner; to: outer }
+  }
+  Profile meridian using layout {
+    Loop Outer { upperArc |> lowerArc |> Close }
+  }
+  Revolve body { profile: meridian; about: spindle; angle: full }
+}

@@ -1,0 +1,10 @@
+// Offset the neutral section at the floor by 10 tan(5deg) to size the opening.
+Model DraftedPocket {
+  units: mm
+  Profile plate = Rect2 { center: [20mm, 15mm]; size: [40mm, 30mm] }
+  Profile mouth = Rect2 { center: [20mm, 15mm]; size: [25.74977327051848mm, 15.74977327051848mm] }
+  Compose body {
+    Base stock { profile: plate; from: 0mm; to: 15mm; role: Stock }
+    Pocket well { on: Top; profile: mouth; depth: 10mm; draft: 5deg }
+  }
+}

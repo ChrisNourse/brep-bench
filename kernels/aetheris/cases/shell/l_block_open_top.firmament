@@ -1,0 +1,5 @@
+Model HollowLBlock {
+  units: mm
+  Profile outline = Polygon2 { points: [[0mm, 0mm], [20mm, 0mm], [20mm, 5mm], [5mm, 5mm], [5mm, 15mm], [0mm, 15mm]] }
+  Extrude<Hollow> body { profile: outline; from: 0mm; to: 8mm; wallThickness: 1mm; openings: [Top] }
+}

@@ -1,34 +1,41 @@
-// Compose builds up along +z only, so the tray is made opening upward: its x as the case's x, its
-// y as the case's z, and its z as 16 - y (the floor from z = 0 to 3, the opening at z = 16). In
-// the case's three steps: the block, the pocket taken 13 deep from its top, and four tubes raised 8
-// on the pocket's floor (`on: Top`, the material's top under each tube once the pocket is cut),
-// each tube's hole stopping on the floor.
+// XZ faces negative y. The opening is at y = 0, and the standoffs rise from the inner floor.
 Model PocketedTray {
   units: mm
-  Concept Struct layout on XY {
-    Rect2 block { center: [0mm, 0mm]; size: [72mm, 48mm] }
-    Rect2 recess { center: [0mm, 0mm]; size: [66mm, 42mm] }
-    Circle2 tubeNE { center: [26mm, 14mm]; radius: 5mm }
-    Circle2 boreNE { center: [26mm, 14mm]; radius: 2mm }
-    Circle2 tubeNW { center: [-26mm, 14mm]; radius: 5mm }
-    Circle2 boreNW { center: [-26mm, 14mm]; radius: 2mm }
-    Circle2 tubeSW { center: [-26mm, -14mm]; radius: 5mm }
-    Circle2 boreSW { center: [-26mm, -14mm]; radius: 2mm }
-    Circle2 tubeSE { center: [26mm, -14mm]; radius: 5mm }
-    Circle2 boreSE { center: [26mm, -14mm]; radius: 2mm }
+  Concept Struct layout on XZ {
+    Rect2 outline { center: [0mm, 0mm]; size: [72mm, 48mm] }
+    Circle2 outerNE { center: [26mm, 14mm]; radius: 5mm }
+    Circle2 coreNE { center: [26mm, 14mm]; radius: 2mm }
+    Circle2 outerNW { center: [-26mm, 14mm]; radius: 5mm }
+    Circle2 coreNW { center: [-26mm, 14mm]; radius: 2mm }
+    Circle2 outerSE { center: [26mm, -14mm]; radius: 5mm }
+    Circle2 coreSE { center: [26mm, -14mm]; radius: 2mm }
+    Circle2 outerSW { center: [-26mm, -14mm]; radius: 5mm }
+    Circle2 coreSW { center: [-26mm, -14mm]; radius: 2mm }
   }
-  Profile stockOutline using layout { Loop Outer { block |> TraceLoop } }
-  Profile recessOutline using layout { Loop Outer { recess |> TraceLoop } }
-  Profile standoffNE using layout { Loop Outer { tubeNE |> TraceLoop } Loop Inner { boreNE |> TraceLoop } }
-  Profile standoffNW using layout { Loop Outer { tubeNW |> TraceLoop } Loop Inner { boreNW |> TraceLoop } }
-  Profile standoffSW using layout { Loop Outer { tubeSW |> TraceLoop } Loop Inner { boreSW |> TraceLoop } }
-  Profile standoffSE using layout { Loop Outer { tubeSE |> TraceLoop } Loop Inner { boreSE |> TraceLoop } }
-  Compose tray {
-    Base stock { profile: stockOutline; from: 0mm; to: 16mm; role: Stock }
-    Pocket recess { on: Top; profile: recessOutline; depth: 13mm; minimumFloorThickness: 3mm }
-    Boss standoff1 { on: Top; profile: standoffNE; height: 8mm }
-    Boss standoff2 { on: Top; profile: standoffNW; height: 8mm }
-    Boss standoff3 { on: Top; profile: standoffSW; height: 8mm }
-    Boss standoff4 { on: Top; profile: standoffSE; height: 8mm }
+  Profile stock using layout { Loop Outer { outline |> TraceLoop } }
+  Profile postNE using layout {
+    Loop Outer { outerNE |> TraceLoop }
+    Loop Core { coreNE |> TraceLoop }
+  }
+  Profile postNW using layout {
+    Loop Outer { outerNW |> TraceLoop }
+    Loop Core { coreNW |> TraceLoop }
+  }
+  Profile postSE using layout {
+    Loop Outer { outerSE |> TraceLoop }
+    Loop Core { coreSE |> TraceLoop }
+  }
+  Profile postSW using layout {
+    Loop Outer { outerSW |> TraceLoop }
+    Loop Core { coreSW |> TraceLoop }
+  }
+  Compose<Hollow> body {
+    wallThickness: 3mm
+    openings: [Top]
+    Base blank { profile: stock; from: -16mm; to: 0mm; role: Stock }
+    Standoff standoffNE { profile: postNE; height: 8mm }
+    Standoff standoffNW { profile: postNW; height: 8mm }
+    Standoff standoffSE { profile: postSE; height: 8mm }
+    Standoff standoffSW { profile: postSW; height: 8mm }
   }
 }

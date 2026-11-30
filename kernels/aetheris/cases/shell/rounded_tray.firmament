@@ -1,0 +1,5 @@
+Model RoundedTray {
+  units: mm
+  Profile outline = RoundedRect2 { center: [10mm, 7mm]; size: [20mm, 14mm]; radius: 2mm }
+  Extrude<Hollow> body { profile: outline; from: 0mm; to: 10mm; wallThickness: 1mm; openings: [Top] }
+}
