@@ -2,7 +2,14 @@
 title = "A cube tumbled through space"
 tags = ["swept", "solid-sweep", "tumble", "general-motion", "polyhedron"]
 origin = "geomsolver #721, box K3 (nested relative motions)"
-settled = false
+
+[volume]
+value = 11.099319388249999
+exact = "no closed form: next.BREP and cadrs, built independently from this description, agree to 4.6e-10 (their mean)"
+
+[area]
+value = 35.165280050899995
+exact = "no closed form: next.BREP and cadrs, built independently from this description, agree to 1.4e-9 (their mean)"
 +++
 
 The solid a cube fills as it tumbles: it turns about one axis while being watched from a frame that

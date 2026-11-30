@@ -1,7 +1,14 @@
 +++
 title = "A hypoid gear's tooth space cut by its pinion"
 tags = ["swept", "solid-sweep", "generating", "gear", "hypoid", "skew-axes", "boolean", "cut"]
-settled = false
+
+[volume]
+value = 11792.24646125
+exact = "no closed form: cad-kernel and cadrs, built independently from this description, agree to 5.9e-10 (their mean)"
+
+[area]
+value = 5510.28426344
+exact = "no closed form: cad-kernel and cadrs, built independently from this description, agree to 2.1e-9 (their mean)"
 +++
 
 The [straight bevel gear](straight-bevel-gear-cut-by-its-pinion.md)'s blank with one tooth space

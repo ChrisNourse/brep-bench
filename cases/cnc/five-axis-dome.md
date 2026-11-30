@@ -1,7 +1,14 @@
 +++
 title = "A dome machined in five axes by four cutters in 238 passes: roughed in levels, finished along its meridians and round its pole, spot-faced and drilled square to it"
 tags = ["cnc", "toolpath", "five-axis", "swept", "solid-sweep", "slide", "turn", "pieces", "sphere", "torus", "cylinder", "cone", "scallop", "coincident", "boolean", "cut"]
-settled = false
+
+[volume]
+value = 131419.4079915
+exact = "no closed form: next.BREP and cadrs, built independently from this description, agree to 1.5e-9 (their mean)"
+
+[area]
+value = 17020.753951450002
+exact = "no closed form: next.BREP and cadrs, built independently from this description, agree to 2.6e-9 (their mean)"
 +++
 
 A round blank machined into a dome by a five-axis program of four cutters: roughed by a bull-nose

@@ -2,7 +2,14 @@
 title = "A vane on a spherical crown with its foot rounded"
 tags = ["fillet", "concave", "sphere", "tangent-chain", "union"]
 origin = "a geomsolver refusal, bmander/geomsolver#962"
-settled = false
+
+[volume]
+value = 199664.875954
+exact = "no closed form: next.BREP and springrep, built independently from this description, agree to 1e-12 (their mean)"
+
+[area]
+value = 68173.01773885
+exact = "no closed form: next.BREP and springrep, built independently from this description, agree to 1.5e-12 (their mean)"
 +++
 
 A disc with a crowned top and a thin vane standing on it, the loop where the vane meets the crown

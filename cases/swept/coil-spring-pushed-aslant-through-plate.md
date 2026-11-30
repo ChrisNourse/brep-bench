@@ -2,7 +2,14 @@
 title = "A coil spring pushed aslant through a plate"
 tags = ["swept", "solid-sweep", "slide", "canal", "helix", "sweep-of-sweep", "free-form", "boolean", "cut"]
 origin = "geomsolver #721, box G10 (sweeps of sweeps)"
-settled = false
+
+[volume]
+value = 3541.9379702349997
+exact = "no closed form: cad-kernel and next.BREP, built independently from this description, agree to 2.8e-12 (their mean)"
+
+[area]
+value = 2353.692720355
+exact = "no closed form: cad-kernel and next.BREP, built independently from this description, agree to 4.2e-12 (their mean)"
 +++
 
 A plate, the box from (−15, −15, 0) to (15, 15, 4), with a hole punched through it by a coil spring
