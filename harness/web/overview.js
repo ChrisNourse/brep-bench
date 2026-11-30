@@ -1,7 +1,7 @@
 // The overview: the kernels, the categories by kernels, and a strip of every case.
 import { load, tally, words, bar, legend, esc, casePage, kernelPage, groupOf, markColours,
          failed, placeTip, solved, secondsText, megabytesText, STEP_VERDICTS, stepStanding,
-         stepTally } from './board.js';
+         stepTally, GROUPS, FINE_TIME_FLOOR } from './board.js';
 import { sortable } from './sort.js';
 
 /** Kernel `k`'s geometric mean time over the cases it passes or builds, its runner's start-up
@@ -28,10 +28,18 @@ load().then(draw, (e) => failed(main, e));
 
 function draw(b) {
   const n = b.cases.length;
+  const scale = sparkScale(b);
   main.innerHTML = `
     <h2>Kernels</h2>${kernels(b)}
     <p class=legend>${legend()}</p>
-    <p class=muted>Missing means no implementation yet, and says nothing about the kernel.
+    <p class=muted><em>Outcomes</em> draws each case as a bar in its outcome's colour, grouped
+      as the key orders them and slowest first within each group: the kernel's own time rising
+      above the middle (${secondsText(scale.t[0])} to ${secondsText(scale.t[1])}), and the most
+      memory its run used hanging below (${megabytesText(scale.mb[0])} to
+      ${megabytesText(scale.mb[1])}), both on logarithmic scales every kernel shares; a kernel
+      last run before memory was recorded has nothing below. Point at a bar for its case, or open
+      it. Beside it, its <em>total</em>: its own time over every case it ran, and those runs' peak
+      memory summed. Missing means no implementation yet, and says nothing about the kernel.
       Implementations for the kernels awaiting one are welcome from anyone, the kernel's authors
       first. <em>Workarounds</em> counts results reached by working around a feature the kernel
       lacks. <em>Faceted</em> counts those whose solid is a mesh stored as B-rep faces: at least
@@ -57,6 +65,7 @@ function draw(b) {
     <div class=strip><canvas role=img aria-label='The outcome each kernel had of every case. The explorer lists them as a table.'></canvas></div>
     <div class=tip hidden></div>`;
   sortable(main);
+  sparks(b, scale, main.querySelectorAll('canvas.spark'), main.querySelector('.tip'));
   strip(b, main.querySelector('.strip canvas'), main.querySelector('.tip'));
 }
 
@@ -78,7 +87,8 @@ function kernels(b) {
     const worked = k.workaround.filter((w, i) => w && solved(k.outcomes[i])).length;
     const faceted = k.faceted.filter((f, i) => f != null && solved(k.outcomes[i])).length;
     return `<tr>${about}<td class=num data-v=${total - t.missing}>${total - t.missing} <span class=muted>of ${total}</span></td>
-      <td data-v=${t.pass + t.built}>${bar(t)}</td><td class=counts>${esc(words(t))}</td>
+      <td class=spark data-v=${t.pass + t.built}><canvas class=spark data-k='${esc(k.name)}'
+        role=img aria-label='${esc(`${words(t)}; a bar a case, its time above and its memory below`)}'></canvas></td>${sumCell(k)}
       <td class='num muted' data-v=${worked}>${worked || ''}</td>
       <td class='num muted' data-v=${faceted}>${faceted ? `<a href='${kernelPage(k.name)}#faceted'>${faceted}</a>` : ''}</td>${stepCell(k)}${timeCell(k)}${locCell(k)}${sizeCell(k)}</tr>`;
   });
@@ -86,7 +96,8 @@ function kernels(b) {
     <th title='the language the kernel is written in'>back end</th>
     <th title='the language its implementations of the cases are written in'>front end</th>
     <th>license</th><th class=num title='cases it has an implementation of'>implemented</th>
-    <th>outcomes</th><th></th>
+    <th title='a bar a case in its outcome&#39;s colour: its time above the middle, its memory below'>outcomes</th>
+    <th class=num title='its own time over every case it ran (the bars above the middle, summed), and the peak memory of those runs summed (the bars below)'>total</th>
     <th class=num title='passed or built by working around a feature the kernel lacks'>workarounds</th>
     <th class=num title='passed or built as a faceted solid: a mesh stored as B-rep faces, at least ten times as many as the median of the other kernels&#39; solids of the case'>faceted</th>
     <th title='what its STEP files are: of the solids it built, how many its STEP judged a closed B-rep; or that it cannot write STEP, or has not been set up to'>STEP</th>
@@ -97,6 +108,32 @@ function kernels(b) {
 }
 
 const dash = '<td class=num><span class=muted>–</span></td>';
+
+/** A long time in seconds, as a total shows it: as a table does under a minute, else 12.3 min or
+ * 4.56 h. */
+function totalText(x) {
+  if (x == null || x < 60) return secondsText(x);
+  return x < 3600 ? `${(x / 60).toFixed(1)} min` : `${(x / 3600).toFixed(2)} h`;
+}
+
+/** Kernel `k`'s totals, beside its outcomes cell: its own time over every case it ran, the sum
+ * of the bars above the middle, over the sum of its runs' peak memory, of the bars below. */
+function sumCell(k) {
+  let time = 0;
+  let memory = 0;
+  let timed = 0;
+  let measured = 0;
+  k.outcomes.forEach((o, i) => {
+    if (o === 'missing') return;
+    if (k.built[i] != null) { time += k.built[i]; timed++; }
+    if (k.mb[i] != null) { memory += k.mb[i]; measured++; }
+  });
+  const of = (n, what) => `${what} over ${n} case${n === 1 ? '' : 's'}`;
+  return `<td class='num sums' data-v=${timed ? time : ''}><span title='${esc(of(timed, 'its own time'))}'>${
+    timed ? totalText(time) : '–'}</span><span class=muted title='${esc(measured
+    ? of(measured, 'peak memory, summed') : 'memory not recorded in its last run')}'>${
+    measured ? megabytesText(memory) : '–'}</span></td>`;
+}
 
 /** Kernel `k`'s STEP, in a cell: how many of the solids it built its STEP files hold as closed
  * B-reps, the rest in its title; or that it cannot write STEP, or has not been set up to. */
@@ -179,6 +216,138 @@ function categories(b) {
     row(c.name, `explore.html?cat=${encodeURIComponent(c.name)}`, c.cases)));
   return `<div class=scroll><table class=grid-cats><tr><th>category</th>
     <th class=num>cases</th>${head}</tr>${rows.join('')}</table></div>`;
+}
+
+// The outcomes cell's graph, a bar a case with no gap between them: grouped by outcome in the
+// key's order and slowest first within each group, the kernel's own time (`built`) rising from
+// the middle and its run's peak memory (`mb`) hanging from it, a missing case a stub each way.
+// Heights are logarithmic, on scales every kernel shares (`sparkScale`), so rows compare.
+const SPARK = { width: 280, height: 64 };
+// how opaque the memory below the middle is drawn, so it reads apart from the time above it
+const SPARK_MEMORY_ALPHA = 0.5;
+
+/** The scales of the outcomes cells: their time from the finest the harness keeps (board.js's
+ * FINE_TIME_FLOOR) to the longest any kernel took, their memory from the least any run used to
+ * the most, each `[low, high]`. */
+function sparkScale(b) {
+  let tHi = 0;
+  let mLo = Infinity;
+  let mHi = 0;
+  for (const k of b.ran) {
+    k.outcomes.forEach((o, i) => {
+      if (o === 'missing') return;
+      if (k.built[i] != null) tHi = Math.max(tHi, k.built[i]);
+      if (k.mb[i] != null && k.mb[i] > 0) { mLo = Math.min(mLo, k.mb[i]); mHi = Math.max(mHi, k.mb[i]); }
+    });
+  }
+  if (!(mHi > mLo)) { mLo = 1; mHi = 1000; }
+  return { t: [FINE_TIME_FLOOR, Math.max(tHi, FINE_TIME_FLOOR * 10)], mb: [mLo, mHi] };
+}
+
+/** Kernel `k`'s cases' indices in the order its outcomes cell draws them. */
+function sparkOrder(k) {
+  const rank = Object.fromEntries(GROUPS.map((g, j) => [g.key, j]));
+  const slow = (i) => k.built[i] ?? -1;
+  return k.outcomes.map((o, i) => i)
+    .sort((i, j) => rank[groupOf(k.outcomes[i])] - rank[groupOf(k.outcomes[j])]
+      || slow(j) - slow(i) || i - j);
+}
+
+/** Draws the outcomes cells' graphs on `canvases` (each naming its kernel), and says of the case
+ * pointed at in `tip`; a click opens it. */
+function sparks(b, scale, canvases, tip) {
+  const byName = Object.fromEntries(b.ran.map((k) => [k.name, k]));
+  const cells = [...canvases].map((canvas) => {
+    const k = byName[canvas.dataset.k];
+    return { canvas, k, order: sparkOrder(k), lit: null };
+  });
+  // a height in [0, 1] of `x` between `lo` and `hi` on a logarithmic scale
+  const frac = (x, [lo, hi]) => Math.min(1, Math.max(0,
+    Math.log(Math.max(x, lo) / lo) / Math.log(hi / lo)));
+
+  function paint(cell) {
+    const { canvas, k, order, lit } = cell;
+    const ratio = window.devicePixelRatio || 1;
+    canvas.style.width = `${SPARK.width}px`;
+    canvas.style.height = `${SPARK.height}px`;
+    const W = canvas.width = Math.round(SPARK.width * ratio);
+    const H = canvas.height = Math.round(SPARK.height * ratio);
+    const ctx = canvas.getContext('2d');
+    const colours = markColours();
+    const style = getComputedStyle(document.documentElement);
+    const px = Math.max(1, Math.round(ratio));
+    // a hairline of surface along the middle, time above it and memory below
+    const up = Math.round(H / 2) - Math.ceil(px / 2);
+    const down = up + px;
+    const n = order.length;
+    // device-pixel edges, so neighbouring bars meet with no seam and no gap
+    const edge = (j) => Math.floor((j * W) / n);
+    order.forEach((i, j) => {
+      const x = edge(j);
+      const w = edge(j + 1) - x;
+      if (w <= 0) return;
+      const o = k.outcomes[i];
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = colours[groupOf(o)];
+      if (o === 'missing') {
+        ctx.fillRect(x, up - px, w, px);
+        ctx.fillRect(x, down, w, px);
+        return;
+      }
+      const t = k.built[i];
+      const above = t == null ? px : Math.max(px, Math.round(frac(t, scale.t) * up));
+      ctx.fillRect(x, up - above, w, above);
+      const mb = k.mb[i];
+      if (mb != null) {
+        ctx.globalAlpha = SPARK_MEMORY_ALPHA;
+        ctx.fillRect(x, down, w, Math.max(px, Math.round(frac(mb, scale.mb) * (H - down))));
+      }
+    });
+    ctx.globalAlpha = 1;
+    if (lit != null) {
+      // the bar pointed at, marked at the top and the bottom
+      const x = edge(lit);
+      const w = Math.max(px, edge(lit + 1) - x);
+      ctx.fillStyle = style.getPropertyValue('--fg').trim();
+      ctx.fillRect(x, 0, w, px);
+      ctx.fillRect(x, H - px, w, px);
+    }
+  }
+
+  const hit = (cell, event) => {
+    const box = cell.canvas.getBoundingClientRect();
+    const j = Math.floor(((event.clientX - box.left) / box.width) * cell.order.length);
+    return j >= 0 && j < cell.order.length ? j : null;
+  };
+  for (const cell of cells) {
+    const { canvas, k } = cell;
+    canvas.addEventListener('mousemove', (event) => {
+      const j = hit(cell, event);
+      if (j !== cell.lit) { cell.lit = j; paint(cell); }
+      if (j == null) { tip.hidden = true; return; }
+      const i = cell.order[j];
+      const c = b.cases[i];
+      const o = k.outcomes[i];
+      const ran = o === 'missing' ? '' : `<div>time ${secondsText(k.built[i])} · memory ${
+        k.mb[i] == null ? 'not recorded' : megabytesText(k.mb[i])}</div>`;
+      const extra = [k.workaround[i] && `† ${k.workaround[i]}`, k.why[i]].filter(Boolean).join(' · ');
+      tip.innerHTML = `<b>${esc(c.title)}</b><span class=muted>${esc(c.id)}</span>
+        <div><strong>${esc(k.name)}: ${o}</strong>${extra ? ` <span class=muted>${esc(extra)}</span>` : ''}</div>${ran}`;
+      tip.hidden = false;
+      placeTip(tip, event);
+    });
+    canvas.addEventListener('mouseleave', () => {
+      tip.hidden = true;
+      if (cell.lit != null) { cell.lit = null; paint(cell); }
+    });
+    canvas.addEventListener('click', (event) => {
+      const j = hit(cell, event);
+      if (j != null) location.href = casePage(b.cases[cell.order[j]].id, k.name);
+    });
+  }
+  const all = () => cells.forEach(paint);
+  all();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', all);
 }
 
 // The strip: a column a case, grouped by category with a column's gap between them and each

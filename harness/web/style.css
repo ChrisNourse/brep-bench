@@ -170,7 +170,12 @@ pre.code .m { color: var(--hl-macro); }
 .key span { width: 10px; height: 10px; border-radius: 2px; margin-right: 5px;
             display: inline-block; }
 .legend { color: var(--muted); font-size: 0.9em; margin: 0 0 8px; }
-.counts { font-size: 0.85em; color: var(--muted); white-space: normal; min-width: 18ch; }
+
+/* the overview's outcomes cell: a bar a case, time above the middle and memory below (overview.js) */
+td.spark { padding-top: 4px; padding-bottom: 4px; line-height: 0; }
+canvas.spark { display: block; cursor: pointer; }
+/* its totals beside it, time level with the upper half and memory with the lower */
+td.sums span { display: block; line-height: 32px; }
 
 /* the overview's table of categories by kernels */
 table.grid-cats td.c { min-width: 96px; }
