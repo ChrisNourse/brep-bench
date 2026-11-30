@@ -25,6 +25,9 @@ export const casePage = (id, kernel) => `cases/${id}.html${
   kernel ? `#k=${encodeURIComponent(kernel)}` : ''}`;
 export const thumbOf = (id) => `drawings/${id}/thumb.png`;
 export const kernelPage = (name) => `kernel.html?k=${encodeURIComponent(name)}`;
+/** Links to the software built on kernel `k` (its `software` in kernels.json), or ''. */
+export const softwareLinks = (k) => (k.software || [])
+  .map((s) => `<a href='${esc(s.url)}'>${esc(s.name)}</a>`).join(', ');
 export const categoryOf = (id) => id.slice(0, id.lastIndexOf('/'));
 // whether an outcome is a sound solid: passed, or built where no answer is settled
 export const solved = (o) => o === 'pass' || o === 'built';

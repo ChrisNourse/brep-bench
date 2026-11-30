@@ -1,7 +1,7 @@
 // The overview: the kernels, the categories by kernels, and a strip of every case.
 import { load, tally, words, bar, legend, esc, casePage, kernelPage, groupOf, markColours,
          failed, placeTip, solved, secondsText, megabytesText, STEP_VERDICTS, stepStanding,
-         stepTally, GROUPS, FINE_TIME_FLOOR } from './board.js';
+         stepTally, GROUPS, FINE_TIME_FLOOR, softwareLinks } from './board.js';
 import { sortable } from './sort.js';
 
 /** Kernel `k`'s geometric mean time over the cases it passes or builds, its runner's start-up
@@ -78,6 +78,7 @@ function kernels(b) {
     }
     if (k.outcomes) name += `<small class=muted>${esc(k.version)} · run ${esc(k.run.slice(0, 10))}</small>`;
     if (k.note) name += `<small class=muted>${esc(k.note)}</small>`;
+    if (k.software) name += `<small class=muted>used in ${softwareLinks(k)}</small>`;
     const about = `<td class=kernel data-v='${esc(k.name)}'>${name}</td><td>${esc(k.backend || '')}</td>
       <td class=wrap>${esc(k.frontend || '')}</td><td class=wrap>${esc(k.license || '')}</td>`;
     if (!k.outcomes) {
