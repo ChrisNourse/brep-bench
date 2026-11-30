@@ -1,0 +1,5 @@
+Model DraftedRoundedBox {
+  units: mm
+  Profile outline = RoundedRect2 { center: [15mm, 10mm]; size: [30mm, 20mm]; radius: 4mm }
+  Extrude body { profile: outline; from: 0mm; to: 10mm; draft: 5deg }
+}

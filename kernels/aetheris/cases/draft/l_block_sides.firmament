@@ -1,0 +1,5 @@
+Model DraftedLBlock {
+  units: mm
+  Profile outline = Polygon2 { points: [[0mm, 0mm], [30mm, 0mm], [30mm, 10mm], [10mm, 10mm], [10mm, 25mm], [0mm, 25mm]] }
+  Extrude body { profile: outline; from: 0mm; to: 12mm; draft: 6deg }
+}

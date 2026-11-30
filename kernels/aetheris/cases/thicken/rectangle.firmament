@@ -1,0 +1,6 @@
+// A planar sheet thickened on one side is its profile extruded along the normal.
+Model ThickenedRectangle {
+  units: mm
+  Profile outline = Rect2 { center: [5mm, 4mm]; size: [10mm, 8mm] }
+  Extrude body { profile: outline; from: 0mm; to: 2mm }
+}

@@ -1,0 +1,10 @@
+// The 1 mm offsets leave a rectangular cavity that meets both the top and the front.
+Model OpenFrontBox {
+  units: mm
+  Profile outline = Rect2 { center: [5mm, 4mm]; size: [10mm, 8mm] }
+  Profile cavity = Rect2 { center: [5mm, 3mm]; size: [8mm, 8mm] }
+  Compose body {
+    Base stock { profile: outline; from: 0mm; to: 6mm; role: Stock }
+    RemoveOffset<Prism> opening { Target: body; On: Top; Profile: cavity; Depth: 5mm }
+  }
+}

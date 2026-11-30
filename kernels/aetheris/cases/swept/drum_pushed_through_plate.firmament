@@ -1,0 +1,10 @@
+// The vertical sweep of the horizontal drum projects its axial span and its diameter into a rectangle through the plate.
+Model DrumPunchedPlate {
+  units: mm
+  Profile blank = Rect2 { center: [10mm, 0mm]; size: [20mm, 10mm] }
+  Profile openingOutline = Rect2 { center: [10mm, 0mm]; size: [8mm, 4mm] }
+  Compose body {
+    Base stock { profile: blank; from: 0mm; to: 4mm; role: Stock }
+    Pocket opening { on: Top; profile: openingOutline; end: ThroughAll }
+  }
+}

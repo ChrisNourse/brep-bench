@@ -1,0 +1,10 @@
+// Intersect the inward lines in the plane of the outline so the inner reentrant join stays sharp.
+Model SharpLTray {
+  units: mm
+  Profile outline = Polygon2 { points: [[0mm, 0mm], [20mm, 0mm], [20mm, 5mm], [5mm, 5mm], [5mm, 15mm], [0mm, 15mm]] }
+  Profile cavity = Polygon2 { points: [[1mm, 1mm], [19mm, 1mm], [19mm, 4mm], [4mm, 4mm], [4mm, 14mm], [1mm, 14mm]] }
+  Compose body {
+    Base stock { profile: outline; from: 0mm; to: 8mm; role: Stock }
+    Pocket well { on: Top; profile: cavity; depth: 7mm; minimumFloorThickness: 1mm }
+  }
+}

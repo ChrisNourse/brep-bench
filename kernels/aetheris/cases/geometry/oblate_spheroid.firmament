@@ -1,0 +1,4 @@
+Model OblateSpheroid {
+  units: mm
+  Ellipsoid body { radii: [6mm, 6mm, 3mm] }
+}

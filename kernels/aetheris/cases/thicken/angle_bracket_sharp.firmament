@@ -1,0 +1,9 @@
+// In the section normal to the crease, the two offset planes meet in a sharp L.
+Model ThickenedAngle {
+  units: mm
+  Concept Struct layout on XZ {
+    Polygon2 outline { points: [[-1mm, -1mm], [10mm, -1mm], [10mm, 0mm], [0mm, 0mm], [0mm, 10mm], [-1mm, 10mm]] }
+  }
+  Profile section using layout { Loop Outer { outline |> TraceLoop } }
+  Extrude body { profile: section; from: -8mm; to: 0mm }
+}

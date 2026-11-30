@@ -1,0 +1,5 @@
+Model OutwardDraftedBox {
+  units: mm
+  Profile outline = Rect2 { center: [10mm, 6mm]; size: [20mm, 12mm] }
+  Extrude body { profile: outline; from: 0mm; to: 10mm; draft: -5deg }
+}

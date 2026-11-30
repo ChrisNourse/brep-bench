@@ -1,0 +1,9 @@
+// The drafted side meets the top at x = 20 - 10 tan(10deg), giving a trapezoidal section.
+Model OneDraftedSide {
+  units: mm
+  Concept Struct layout on XZ {
+    Polygon2 outline { points: [[0mm, 0mm], [20mm, 0mm], [18.23673019291535mm, 10mm], [0mm, 10mm]] }
+  }
+  Profile section using layout { Loop Outer { outline |> TraceLoop } }
+  Extrude body { profile: section; from: -12mm; to: 0mm }
+}

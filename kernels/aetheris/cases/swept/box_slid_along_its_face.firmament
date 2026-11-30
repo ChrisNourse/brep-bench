@@ -1,0 +1,6 @@
+// The horizontal slide carries the footprint into the convex hull of its start and end rectangles.
+Model BoxSweptAlongFace {
+  units: mm
+  Profile outline = Polygon2 { points: [[0mm, 0mm], [10mm, 0mm], [18mm, 5mm], [18mm, 11mm], [8mm, 11mm], [0mm, 6mm]] }
+  Extrude body { profile: outline; from: 0mm; to: 4mm }
+}

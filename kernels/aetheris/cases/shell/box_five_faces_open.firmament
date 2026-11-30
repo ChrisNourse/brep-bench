@@ -1,0 +1,6 @@
+// The only retained face is the floor, so its normal extrusion makes the wall.
+Model FloorOnly {
+  units: mm
+  Profile outline = Rect2 { center: [5mm, 4mm]; size: [10mm, 8mm] }
+  Extrude body { profile: outline; from: 0mm; to: 1mm }
+}

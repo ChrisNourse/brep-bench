@@ -1,0 +1,15 @@
+// Extrude the perforated sheet one millimetre on either side.
+Model ThickenedPlate {
+  units: mm
+  Concept Struct layout on XY {
+    Rect2 plate { center: [0mm, 0mm]; size: [20mm, 20mm] }
+    Circle2 leftBore { center: [-5mm, 0mm]; radius: 3mm }
+    Circle2 rightBore { center: [5mm, 0mm]; radius: 3mm }
+  }
+  Profile section using layout {
+    Loop Outer { plate |> TraceLoop }
+    Loop Inner { leftBore |> TraceLoop }
+    Loop Inner { rightBore |> TraceLoop }
+  }
+  Extrude body { profile: section; from: -1mm; to: 1mm }
+}

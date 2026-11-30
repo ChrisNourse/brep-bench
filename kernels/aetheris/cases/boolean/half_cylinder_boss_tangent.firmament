@@ -1,10 +1,14 @@
-// The cube as the stock, the cylinder's disc added over the same heights.
-Model HalfCylinderBossTangent {
+// Both solids span the same z interval. Trace their common exterior at z = 0.
+Model TangentBoss {
   units: mm
-  Profile square = Rect2 { center: [5mm, 5mm]; size: [10mm, 10mm] }
-  Profile disc = Circle2 { center: [10mm, 5mm]; radius: 5mm }
-  Compose body {
-    Base stock { profile: square; from: 0mm; to: 10mm; role: Stock }
-    Add boss { profile: disc; from: 0mm; to: 10mm }
+  Path perimeter {
+    start: Point2(0mm, 0mm)
+    heading: 0deg
+    Line bottom { length: 10mm }
+    Arc nose { Turn: 180deg; Radius: 5mm }
+    Line top { length: 10mm }
+    Close back
   }
+  Profile section { Loop Outer { perimeter |> TraceLoop } }
+  Extrude body { profile: section; from: 0mm; to: 10mm }
 }
