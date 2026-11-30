@@ -1,17 +1,14 @@
-// The half disc y >= 0 of radius 5 in the xy plane, turned half a turn about the x axis, from +y
-// towards +z: the half of the ball above the xy plane.
 Model Hemisphere {
   units: mm
-  Axis x { origin: [0mm, 0mm, 0mm]; direction: [1, 0, 0] }
-  Point2 west { position: [-5mm, 0mm] }
-  Point2 east { position: [5mm, 0mm] }
-  Point2 center { position: [0mm, 0mm] }
-  Concept Circle2 rim { center: center; radius: 5mm }
-  Line2 diameter { from: west; to: east }
-  Profile section {
-    rim from east to west as arc
-    |> diameter as axisClosure
-    |> Close
+
+  Concept Struct Layout {
+    Sphere Ball { center: [0mm, 0mm, 0mm]; radius: 5mm }
+    Plane Equator { origin: [0mm, 0mm, 0mm]; normal: [0, 0, 1] }
+    Circle3 Rim { intersection: [Ball, Equator] }
   }
-  Revolve dome { profile: section; about: x; angle: half }
+
+  Compose Body {
+    Face Dome { trace: Layout.Ball; trim: Layout.Rim; keep: Above(Layout.Equator) }
+    Face Base { trace: Layout.Equator; trim: Layout.Rim; keep: Inside(Layout.Ball); orientation: Reverse }
+  }
 }
