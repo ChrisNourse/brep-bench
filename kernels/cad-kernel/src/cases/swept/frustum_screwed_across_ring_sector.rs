@@ -3,12 +3,13 @@
 //! z = −0.6 widening to 1 at z = 1.4, screwed about z — right-handed, rising 2 a turn — from a turn
 //! of −140° to +140°.
 //!
-//! Refused by the kernel at run time. `cut_from` takes the frustum (a cone about an axis along the
-//! screw's) and builds a solid, but its own judge (`swept::closed::judge`) finds it disagreeing
-//! with the sweep's membership at a witness point inside the sweep and refuses it rather than
-//! return it wrong (`Unbuilt::Wrong`). The same witness stands with the cutter meshed twice and
-//! four times as finely and with the frustum built as its section revolved; the closed sweep built
-//! alone (`swept::closed::closed`) is refused in its arrangement instead.
+//! Built by the kernel's swept solid cut from the sector on one arrangement (`cut_from`). Until
+//! cad-kernel 0.29.1 it was refused as built wrong (`Unbuilt::Wrong`, its own judge): the sector's
+//! end through the axis at polar angle 0 cuts each groove wall — the patch a contact ruling of the
+//! frustum, turned a hundredth of a radian off the plane through both axes, screws into — beside
+//! that cut's pole, a ten-thousandth of its parameter wide on the patch, and the Boolean read the
+//! cut as far from both faces by samples that missed it (and at the other end as shorter than the
+//! tolerance by a speed read nought), leaving the walls uncut there.
 use crate::sketch::polygon;
 use cad_kernel::build::{cone, revolve};
 use cad_kernel::geom::tolerance;
