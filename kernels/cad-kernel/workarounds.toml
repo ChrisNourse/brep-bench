@@ -106,7 +106,6 @@
 "swept/ball-along-spline-groove" = "no sweep of a solid along a curve"
 "swept/ellipsoid-pushed-aslant-through-plate" = "no sweep of an ellipsoid (a ball's sweep, stretched)"
 "swept/rounded-block-slid-aslant" = "no sweep of a rounded block (the box's sweep, grown)"
-"swept/square-thread-with-a-run-out" = "no sweep along a path with a screw among its pieces"
 "thicken/cup-past-its-bend" = "no thickening of a bend past its radius"
 "thicken/narrow-cup-thickened-twice-its-bend" = "no thickening of a bend past its radius"
 "thicken/pan-thickened-three-times-its-bend" = "no thickening of a bend past its radius"
