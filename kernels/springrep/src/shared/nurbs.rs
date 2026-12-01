@@ -3,7 +3,7 @@
 //! rational quadratic sphere.
 use std::f64::consts::FRAC_1_SQRT_2;
 
-use springrep::geom::NurbsSurface;
+use springrep::geom::{Curve, NurbsSurface, Surface};
 use springrep::math::Vec3;
 use springrep::primitive::slab;
 use springrep::sew::{Piece, Span, sew};
@@ -36,7 +36,55 @@ pub fn bezier_dome() -> Result<Brep, String> {
 /// plane, and the plane z = `z`: `top`'s whole face named `top`, an upright flat wall between each
 /// boundary line and that plane, and the flat floor there, sewn into one solid.
 pub fn prism(top: NurbsSurface, z: f64, feature: &str) -> Result<Brep, String> {
-    let top = Piece::whole(top, "top").map_err(e)?;
+    under(Piece::whole(top, "top").map_err(e)?, z, feature)
+}
+
+/// The solid between the piece of `top` over the parameters `u` × `v`, each a (from, to) range,
+/// and the plane z = `z`, as [`prism`] makes: the surface runs on past the face, which is
+/// trimmed by its four parameter lines there, each of which must lie in an upright plane.
+pub fn trimmed_prism(
+    top: NurbsSurface,
+    (u0, u1): (f64, f64),
+    (v0, v1): (f64, f64),
+    z: f64,
+    feature: &str,
+) -> Result<Brep, String> {
+    let line = |along_v: bool, at: f64, t0: f64, t1: f64| {
+        Span::new(Curve::Nurbs(Box::new(top.iso_curve(along_v, at))), t0, t1)
+    };
+    // round the square of parameters as Piece::whole goes round the whole surface's
+    let outer = vec![
+        line(false, v0, u0, u1),
+        line(true, u1, v0, v1),
+        line(false, v1, u1, u0),
+        line(true, u0, v1, v0),
+    ];
+    let top = Piece::bounded(Surface::Nurbs(Box::new(top.clone())), vec![outer], "top");
+    under(top, z, feature)
+}
+
+/// The Bézier patch of degree `x.len() − 1` in u and 1 in v whose control points are
+/// (xᵢ, j, zᵢ + j/10), j = 0, 1: the patches of the nurbs cases on folded and cuspidal surfaces.
+pub fn ribbon(x: &[f64], z: &[f64]) -> Result<NurbsSurface, String> {
+    let n = x.len();
+    let mut u_knots = vec![0.; n];
+    u_knots.extend(vec![1.; n]);
+    let ctrl: Vec<Vec3> = (0..n)
+        .flat_map(|i| (0..2).map(move |j| Vec3::new(x[i], j as f64, z[i] + j as f64 / 10.)))
+        .collect();
+    NurbsSurface::new(
+        (n - 1, 1),
+        (u_knots, vec![0., 0., 1., 1.]),
+        (n, 2),
+        ctrl,
+        None,
+    )
+    .map_err(e)
+}
+
+/// The solid between `top`, a piece each of whose outer loop's spans lies in an upright plane,
+/// and the plane z = `z`: an upright flat wall under each span, and the flat floor.
+fn under(top: Piece, z: f64, feature: &str) -> Result<Brep, String> {
     let down = |p: Vec3| Vec3::new(p.x, p.y, z);
     let mut pieces = Vec::new();
     let mut floor = Vec::new();
