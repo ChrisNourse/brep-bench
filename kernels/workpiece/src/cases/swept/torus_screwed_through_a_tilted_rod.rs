@@ -4,7 +4,7 @@
 //! case puts at (x, y, z) is here at x·u + y·v + z·w.
 use crate::sweeps::*;
 use crate::prelude::*;
-use workpiece_shape::moved::{Motion, passed};
+use workpiece_shape::moved::Motion;
 
 pub fn build(s: &mut Scene) -> Built {
     let (u, v, w) = (
@@ -28,6 +28,6 @@ pub fn build(s: &mut Scene) -> Built {
         to: 348f64.to_radians(),
         rise: 30.0 / std::f64::consts::TAU,
     };
-    let groove = kernel(passed(&wheel, &screw, "groove"))?;
+    let groove = swept_whole(&wheel, &screw, "groove")?;
     apply(Op::Cut, &rod, &groove)
 }
