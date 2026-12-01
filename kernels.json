@@ -215,18 +215,16 @@
         "kernels/aetheris/build.py"
       ],
       "command": [
-        "dotnet",
-        "kernels/aetheris/bin/Release/net10.0/brep-bench-aetheris.dll"
+        "kernels/aetheris/bin/aot/brep-bench-aetheris"
       ],
       "version": [
-        "dotnet",
-        "kernels/aetheris/bin/Release/net10.0/brep-bench-aetheris.dll",
+        "kernels/aetheris/bin/aot/brep-bench-aetheris",
         "--version"
       ],
       "measured": "mesh",
       "source": "kernels/aetheris/cases/{category}/{name_snake}.firmament",
       "step": true,
-      "binary": ["kernels/aetheris/bin/Release/net10.0/*.dll"]
+      "binary": ["kernels/aetheris/bin/aot/brep-bench-aetheris"]
     },
     {
       "name": "next.BREP",

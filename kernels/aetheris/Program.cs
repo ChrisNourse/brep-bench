@@ -53,20 +53,35 @@ static class Runner
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // refusals are Aetheris's words: keep their quotes and brackets readable
-    static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    static readonly JsonWriterOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// A reply, written field by field: the runner is compiled ahead of time (Native AOT), where
+    /// reflection-based serialization is off.
+    static string Reply(Action<Utf8JsonWriter> write)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, Json))
+        {
+            writer.WriteStartObject();
+            write(writer);
+            writer.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
 
     sealed class Refused(string why) : Exception(why);
     sealed class Fault(string what) : Exception(what);
 
-    static string Root => Path.GetDirectoryName(Path.GetFullPath(typeof(Runner).Assembly.Location))!;
+    // the executable's directory (a native runner has no assembly location)
+    static string Root => Path.GetFullPath(AppContext.BaseDirectory);
 
     /// The source of `id`: `cases/<category>/<name_snake>.firmament`, beside the project.
     static string? SourceOf(string id)
     {
         var slash = id.IndexOf('/');
         if (slash < 0) return null;
-        // the runner is built to bin/Release/net10.0/, three below the project
-        var project = Path.GetFullPath(Path.Combine(Root, "..", "..", ".."));
+        // the runner is published to bin/aot/, two below the project
+        var project = Path.GetFullPath(Path.Combine(Root, "..", ".."));
         var path = Path.Combine(project, "cases", id[..slash], id[(slash + 1)..].Replace('-', '_') + ".firmament");
         return File.Exists(path) ? path : null;
     }
@@ -97,7 +112,7 @@ static class Runner
         return string.Join(" ", paragraph)["Refused:".Length..].Trim();
     }
 
-    static object Build(string path, string output, string? step)
+    static string Build(string path, string output, string? step)
     {
         var source = File.ReadAllText(path);
         if (Code(source).Length == 0) throw new Refused(Refusal(source));
@@ -114,7 +129,7 @@ static class Runner
         if (step is not null)
         {
             File.WriteAllText(step, built.Value.StepText, new UTF8Encoding(false));
-            return new { status = "ok" };
+            return Reply(w => w.WriteString("status", "ok"));
         }
         // the body Aetheris exports, read back by its own importer: what `aetheris measure` measures
         var imported = Step242Importer.ImportBody(built.Value.StepText);
@@ -137,7 +152,15 @@ static class Runner
                 + $"{topology.OrientationConflictEdgeCount} edges whose faces disagree in orientation"
                 + (topology.IsOutwardOriented ? "" : ", not oriented outward") + (topology.IsConnected ? "" : ", not connected"));
         BinaryStlExporter.Export(output, mesh);
-        return new { status = "ok", measured = "mesh", faces, valid };
+        return Reply(w =>
+        {
+            w.WriteString("status", "ok");
+            w.WriteString("measured", "mesh");
+            w.WriteStartObject("faces");
+            foreach (var (kind, count) in faces) w.WriteNumber(kind, count);
+            w.WriteEndObject();
+            w.WriteBoolean("valid", valid);
+        });
     }
 
     [DllImport("libc.so.6", EntryPoint = "raise")]
@@ -178,7 +201,7 @@ static class Runner
             var kernel = typeof(FirmamentBuildAndExport).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
             var commit = typeof(Runner).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                 .FirstOrDefault(a => a.Key == "AetherisCommit")?.Value;
-            Console.WriteLine($"Aetheris {kernel?.Split('+')[0] ?? "unknown"} at {commit?[..12] ?? "unknown"} (runner 0.1.0)");
+            Console.WriteLine($"Aetheris {kernel?.Split('+')[0] ?? "unknown"} at {commit?[..12] ?? "unknown"} (runner 0.2.0, native)");
             return 0;
         }
         if (args.Length > 3 || args is not [var id, var output, ..])
@@ -197,12 +220,12 @@ static class Runner
         {
             var built = Build(path, output, args is [_, _, var step] ? step : null);
             since.Stop();
-            Console.WriteLine(Timed(JsonSerializer.Serialize(built, Json), since));
+            Console.WriteLine(Timed(built, since));
         }
         catch (Refused refused)
         {
             since.Stop();
-            Console.WriteLine(Timed(JsonSerializer.Serialize(new { status = "refused", reason = refused.Message }, Json), since));
+            Console.WriteLine(Timed(Reply(w => { w.WriteString("status", "refused"); w.WriteString("reason", refused.Message); }), since));
         }
         catch (Fault fault)
         {

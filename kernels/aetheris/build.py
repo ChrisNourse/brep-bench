@@ -5,7 +5,8 @@
 
 Aetheris's libraries are built from its source, at the commit `AetherisCommit` in
 brep-bench-aetheris.csproj names: only the projects the Firmament compiler needs are checked out,
-into kernels/aetheris/upstream/. Then the runner is built against them. It needs the .NET 10 SDK.
+into kernels/aetheris/upstream/. Then the runner is compiled ahead of time against them (Native AOT,
+to kernels/aetheris/bin/aot/). It needs the .NET 10 SDK and a C toolchain (clang or gcc).
 Standard library only.
 """
 import os
@@ -41,7 +42,9 @@ def main():
             git("sparse-checkout", "set", "--no-cone", *PATHS)
         git("fetch", "-q", "--depth", "1", "--filter=blob:none", REPOSITORY, commit)
         git("checkout", "-q", "--detach", "FETCH_HEAD")
-    build = ["dotnet", "build", "-c", "Release", "--nologo", "-v", "quiet", "-clp:ErrorsOnly",
+    # Native AOT: one native executable, no JIT inside the timed window (bin/aot/).
+    build = ["dotnet", "publish", "-c", "Release", "--use-current-runtime", "--nologo", "-v", "quiet",
+             "-clp:ErrorsOnly", "-o", os.path.join(HERE, "bin", "aot"),
              os.path.join(HERE, "brep-bench-aetheris.csproj")]
     sys.exit(subprocess.run(build).returncode)
 
