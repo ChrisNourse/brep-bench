@@ -5,5 +5,5 @@ use crate::prelude::*;
 
 pub fn build(s: &mut Scene) -> Built {
     let ring = torus(s, 6.0, 2.0, 0.0)?;
-    pushed(&ring, Point3::X * 15.0, "swept")
+    swept_whole(&ring, &workpiece_shape::moved::Motion::Slide { by: Point3::X * 15.0 }, "swept")
 }
