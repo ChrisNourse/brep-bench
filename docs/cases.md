@@ -370,9 +370,8 @@ volume, area, centroid and inertia tensor as the harness reads it, to 1e-6 where
 reading agrees that closely (CTC 1, 3 and 4, CTC 3's to 1e-14) and to 4e-6 where the file's loose
 edges part the two readings by up to 1.9e-6 (CTC 2 and 5). They take a kernel's everyday machining
 features at a real part's scale: hundreds of faces of cylinders, cones, tori and fillets, drilled
-holes, bends and B-spline surfaces. `ctc-01-reconstruction` and `ctc-03-metric-enclosure` are two of
-them re-authored in Aetheris: the first is CTC 1 again (0.9998 like it), the second a metric part of
-its own.
+holes, bends and B-spline surfaces. `ctc-03-metric-enclosure` is CTC 3 re-authored in Aetheris as a
+metric part of its own: 2 mm stock and round metric dimensions where NIST's is in inches.
 
 ## Machining (`cnc/`)
 

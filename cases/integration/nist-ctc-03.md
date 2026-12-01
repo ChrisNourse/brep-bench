@@ -23,11 +23,14 @@ exact = "about the centroid, of unit density: the reference's own, as the harnes
 +++
 
 A sheet-metal bracket: a slotted and pierced web with flanges bent off it, among them an angled tab
-with a large hole. It lies as NIST drew it, in millimetres, from x = −249.56 to 53.40, y = 0 to
-485.44 and z = 0 to 162.69. Its solid is one closed B-rep of 120 faces (62 planes and 58 cylinders).
+with a large hole, from a sheet 1.9075 mm (0.0751 in) thick bent to inside radii of 6.35 mm (1/4
+in); its round holes and slot ends are of inch sizes, 3/16 in to 2 in across. It lies as NIST drew it, in millimetres,
+from x = −249.56 to 53.40, y = 0 to 485.44 and z = 0 to 162.69. Its solid is one closed B-rep of 120
+faces (62 planes and 58 cylinders).
 
-`ctc-03-metric-enclosure` is a metric re-authoring of the part in Aetheris, a different solid; this
-case is NIST's own file.
+`ctc-03-metric-enclosure` is this part re-authored in Aetheris as a metric release: 2 mm stock, 6 mm
+bends and round metric holes and lengths, so a different solid (0.68 like this one); this case is
+NIST's own file.
 
 It is a reference shape, not a description: the solid is the one in `nist-ctc-03.step.gz` (beside
 this file), NIST's STEP file `nist_ctc_03_asme1_ap242-e2.stp` byte for byte, gzipped. NIST exported

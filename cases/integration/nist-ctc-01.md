@@ -23,11 +23,10 @@ exact = "about the centroid, of unit density: the reference's own, as the harnes
 +++
 
 A machined plate: a dog-bone outline with notches in its long edges, four lugs below, a hexagonal
-boss on top, slots and through holes, and two side drills ending in conical points. It lies as NIST
-drew it, in millimetres, from x = −400 to 400, y = −225 to 225 and z = −100 to 50. Its solid is one
-closed B-rep of 117 faces (57 cylinders, 56 planes and 4 cones).
-
-`ctc-01-reconstruction` is the same part re-authored in Aetheris; this case is NIST's own file.
+boss on top, slots and through holes, and two side drills ending in conical points. The lug root
+fillets end on the curved waist walls. It lies as NIST drew it, in millimetres, from x = −400 to
+400, y = −225 to 225 and z = −100 to 50. Its solid is one closed B-rep of 117 faces (57 cylinders,
+56 planes and 4 cones).
 
 It is a reference shape, not a description: the solid is the one in `nist-ctc-01.step.gz` (beside
 this file), NIST's STEP file `nist_ctc_01_asme1_ap242-e1.stp` byte for byte, gzipped. NIST exported
