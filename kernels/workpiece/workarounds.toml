@@ -1,4 +1,3 @@
 # The cases Workpiece builds by working around a feature it lacks, and what that is
 # (SPEC.md, "A workaround is flagged").
 
-"swept/ball-turned-while-slid" = "no sweep of a solid, and no trochoid: its path as cubic pieces through its own points and directions"
