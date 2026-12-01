@@ -1175,19 +1175,9 @@ impl Surface {
             if !(lo.is_finite() && hi.is_finite()) {
                 continue;
             }
-            let along: Vec<V3> = (0..5)
-                .filter_map(|k| {
-                    let w = lo + (hi - lo) * (k as f64 + 0.5) / 5.0;
-                    let (u, v) = if x.axis == 1 { (w, x.val) } else { (x.val, w) };
-                    s.ev(u, v).ok().map(|e| e.0)
-                })
-                .collect();
-            if along.len() < 5 {
-                continue;
-            }
-            let spread = along.iter().map(|q| norm(sub(*q, along[0]))).fold(0.0, pymax);
-            if spread <= 1e-9 * (1.0 + norm(along[0]) + d.abs()) {
-                sing.push(Sing { p: along[0], axis: x.axis, val: x.val });
+            let scale = 1.0 + norm(x.p) + d.abs();
+            if let Ok(Some(p)) = crate::loops::one_point(&s, 1 - x.axis, x.val, lo, hi, scale) {
+                sing.push(Sing { p, axis: x.axis, val: x.val });
             }
         }
         *s.singular.write().unwrap() = sing;
@@ -1270,7 +1260,7 @@ impl Surface {
             Kind::Offset(b, d) => {
                 let (p, su, sv) = b.ev(u, v)?;
                 let nrm = |u: f64, v: f64| offset_normal(b, u, v);
-                let n = nrm(u, v)?;
+                let n = normal_or_limit(b, u, v, su, sv)?;
                 let h = 1e-5;
                 let nu = mul(sub(nrm(u + h, v)?, nrm(u - h, v)?), 1.0 / (2.0 * h));
                 let nv = mul(sub(nrm(u, v + h)?, nrm(u, v - h)?), 1.0 / (2.0 * h));
@@ -1469,16 +1459,15 @@ impl Surface {
                 newton2(self, q, u, v)
             }
             // a point of an offset stands along the basis's normal at its foot, so its parameters
-            // are its foot's on the basis — found there (Newton's method on the offset from a guess
-            // beside a pole of the basis wandered along the pole's line, where the offset's metric
-            // vanishes), then settled on the offset itself, as a point on a surface is
+            // are its foot's on the basis — found there by Newton's method from the guess (on the
+            // offset itself, beside a pole of the basis, it wandered along the pole's line, where
+            // the offset's metric vanishes; and the basis's own inversion would read the point, off
+            // it by `d`, as on another fold of it), then settled on the offset, as a point on a
+            // surface is
             Kind::Offset(b, _) => {
-                let foot = b.invert(q, guess)?;
-                let (p, _, _) = self.ev(foot.0, foot.1)?;
-                let (u, v) = if norm(sub(p, q)) <= 1e-6 * (1.0 + norm(q)) {
-                    foot
-                } else {
-                    guess.unwrap_or(foot)
+                let (u, v) = match guess {
+                    Some(g) => newton2(b, q, g.0, g.1)?,
+                    None => b.invert(q, None)?,
                 };
                 newton2(self, q, u, v)
             }
@@ -1493,6 +1482,11 @@ impl Surface {
 /// ellipsoid's net is measured to its poles.
 fn offset_normal(b: &Surface, u: f64, v: f64) -> R<V3> {
     let (_, su, sv) = b.ev(u, v)?;
+    normal_or_limit(b, u, v, su, sv)
+}
+
+/// `offset_normal` from the basis's rates at `(u, v)`, read already.
+fn normal_or_limit(b: &Surface, u: f64, v: f64, su: V3, sv: V3) -> R<V3> {
     let (nu, nv) = (norm(su), norm(sv));
     let n = cross(su, sv);
     if norm(n) > 1e-12 * nu.max(nv) * nu.max(nv) || nu.max(nv) == 0.0 {

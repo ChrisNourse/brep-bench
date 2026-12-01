@@ -96,18 +96,20 @@ fn panel(
     Ok(())
 }
 
+/// Whether `q` runs `p`'s edge the other way: the same curve, between the same parameters.
+fn retraces(p: &Path, q: &Path) -> bool {
+    matches!((&p.c, &q.c), (Some(a), Some(b)) if Arc::ptr_eq(a, b) && (p.t0, p.t1) == (q.t1, q.t0))
+}
+
 /// Whether every path of a loop is an edge's run paired with its run the other way (or a line
 /// along a pole, which has no edge): the loop encloses nothing of its own.
 fn runs_both_ways(ps: &[Path]) -> bool {
     let mut used = vec![false; ps.len()];
     for (i, p) in ps.iter().enumerate() {
-        let Some(a) = &p.c else { continue };
-        if used[i] {
+        if p.c.is_none() || used[i] {
             continue;
         }
-        let partner = (0..ps.len()).find(|&j| {
-            j != i && !used[j] && matches!(&ps[j].c, Some(b) if Arc::ptr_eq(a, b) && (ps[j].t0, ps[j].t1) == (p.t1, p.t0))
-        });
+        let partner = (0..ps.len()).find(|&j| j != i && !used[j] && retraces(p, &ps[j]));
         match partner {
             Some(j) => {
                 used[i] = true;
@@ -268,14 +270,9 @@ impl<'a> Face<'a> {
         // a seam: an edge run both ways in one loop, its two runs apart (a turn apart) in (u, v)
         let seam = paths.iter().any(|ps| {
             ps.iter().enumerate().any(|(i, p)| {
-                ps[i + 1..].iter().any(|q| match (&p.c, &q.c) {
-                    (Some(a), Some(b)) => {
-                        let (x, y) = (p.start(), q.end());
-                        Arc::ptr_eq(a, b)
-                            && (p.t0, p.t1) == (q.t1, q.t0)
-                            && (x.0 - y.0).abs() + (x.1 - y.1).abs() > 1e-7
-                    }
-                    _ => false,
+                ps[i + 1..].iter().any(|q| {
+                    let (x, y) = (p.start(), q.end());
+                    retraces(p, q) && (x.0 - y.0).abs() + (x.1 - y.1).abs() > 1e-7
                 })
             })
         });
