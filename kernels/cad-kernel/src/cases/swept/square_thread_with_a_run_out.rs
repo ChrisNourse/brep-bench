@@ -3,16 +3,17 @@
 //! turn of −90° to +900°, where its tip is at (−4, 0, 15), and then slid without turning 3 along
 //! −x, straight out of its groove: a path of two pieces.
 //!
-//! cad-kernel's sweep of a solid (`swept::closed::cut_from`) takes a path of pieces only where
-//! every piece is a slide or a turn (K1); a screw among them sends the path down its road for any
-//! other motion (K2), which takes only a convex solid of revolution and refuses the bar
-//! (`Unbuilt::Curved` at its corner). So the path's sweep is built as its pieces' sweeps: each
+//! cad-kernel's sweep of a solid (`swept::sweep`, then the ordinary Boolean) takes a path of pieces
+//! only where every piece is a slide or a turn (K1); a screw among them sends the path down its
+//! road for any other motion (K2), which takes only a convex solid of revolution and refuses the
+//! bar (`Unbuilt::Curved` at its corner). So the path's sweep is built as its pieces' sweeps: each
 //! piece, a constant twist (the screw) or one taken up where the screw left the bar (`Placed`, the
 //! slide), swept and cut from the rod in turn.
 use crate::sketch::block;
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::{disc, prism};
 use cad_kernel::geom::tolerance;
-use cad_kernel::swept::closed::cut_from;
+use cad_kernel::swept::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Piece, Pose, Screw, Trajectory};
 use std::f64::consts::TAU;
@@ -50,8 +51,9 @@ pub fn build() -> Result<Brep, String> {
     let Trajectory::Pieces(pieces) = &path else { unreachable!() };
     let mut cut = rod;
     for piece in pieces.pieces() {
-        cut = cut_from(&cut, &bar, &piece.path, piece.over, bar.size(), tolerance(size))
+        let swept = sweep(&bar, &piece.path, piece.over, tolerance(size))
             .map_err(|why| format!("the bar's sweep over {:?} not built: {why:?}", piece.over))?;
+        cut = combined(&cut, &swept, Op::Cut, tolerance(size))?;
     }
     Ok(cut)
 }
