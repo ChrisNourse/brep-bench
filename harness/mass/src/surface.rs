@@ -1155,8 +1155,12 @@ impl Surface {
 
     /// A surface moved along its unit normal by d. Its derivatives take the normal's by central
     /// differences, to about 1e-10.
+    /// Its poles are its basis's where the offset's line there is one point too (a pole the
+    /// normal has one limit at, as a ball's or an ellipsoid's), so its edges' ends there are read
+    /// as a pole's from the start, as the basis's are.
     pub fn offset(basis: Arc<Surface>, d: f64) -> Surface {
-        Surface {
+        let poles = basis.singular();
+        let s = Surface {
             periods: basis.periods,
             domain: basis.domain,
             singular: RwLock::new(Vec::new()),
@@ -1164,7 +1168,30 @@ impl Surface {
             angles: basis.angles,
             nodes: [16, 16],
             kind: Kind::Offset(basis, d),
+        };
+        let mut sing = Vec::new();
+        for x in poles {
+            let (lo, hi) = s.domain[1 - x.axis];
+            if !(lo.is_finite() && hi.is_finite()) {
+                continue;
+            }
+            let along: Vec<V3> = (0..5)
+                .filter_map(|k| {
+                    let w = lo + (hi - lo) * (k as f64 + 0.5) / 5.0;
+                    let (u, v) = if x.axis == 1 { (w, x.val) } else { (x.val, w) };
+                    s.ev(u, v).ok().map(|e| e.0)
+                })
+                .collect();
+            if along.len() < 5 {
+                continue;
+            }
+            let spread = along.iter().map(|q| norm(sub(*q, along[0]))).fold(0.0, pymax);
+            if spread <= 1e-9 * (1.0 + norm(along[0]) + d.abs()) {
+                sing.push(Sing { p: along[0], axis: x.axis, val: x.val });
+            }
         }
+        *s.singular.write().unwrap() = sing;
+        s
     }
 
     pub fn singular(&self) -> Vec<Sing> {
@@ -1242,11 +1269,8 @@ impl Surface {
             Kind::Swept(s) => s.ev(u, v),
             Kind::Offset(b, d) => {
                 let (p, su, sv) = b.ev(u, v)?;
-                let n = unit(cross(su, sv))?;
-                let nrm = |u: f64, v: f64| -> R<V3> {
-                    let (_, su, sv) = b.ev(u, v)?;
-                    unit(cross(su, sv))
-                };
+                let nrm = |u: f64, v: f64| offset_normal(b, u, v);
+                let n = nrm(u, v)?;
                 let h = 1e-5;
                 let nu = mul(sub(nrm(u + h, v)?, nrm(u - h, v)?), 1.0 / (2.0 * h));
                 let nv = mul(sub(nrm(u, v + h)?, nrm(u, v - h)?), 1.0 / (2.0 * h));
@@ -1444,15 +1468,50 @@ impl Surface {
                 };
                 newton2(self, q, u, v)
             }
+            // a point of an offset stands along the basis's normal at its foot, so its parameters
+            // are its foot's on the basis — found there (Newton's method on the offset from a guess
+            // beside a pole of the basis wandered along the pole's line, where the offset's metric
+            // vanishes), then settled on the offset itself, as a point on a surface is
             Kind::Offset(b, _) => {
-                let (u, v) = match guess {
-                    Some(g) => g,
-                    None => b.invert(q, None)?,
+                let foot = b.invert(q, guess)?;
+                let (p, _, _) = self.ev(foot.0, foot.1)?;
+                let (u, v) = if norm(sub(p, q)) <= 1e-6 * (1.0 + norm(q)) {
+                    foot
+                } else {
+                    guess.unwrap_or(foot)
                 };
                 newton2(self, q, u, v)
             }
         }
     }
+}
+
+/// **The unit normal an offset surface moves its basis along**, `S_u × S_v` made unit — and where
+/// that is nought, at a degenerate point of the basis (a pole: a row of its net collapsed to one
+/// point, where `S_u` vanishes), its limit: read a hair `δ` inside the domain across the collapsed
+/// row, `2 N(δ) − N(2δ)` (Richardson's step, the error `O(δ²)`), so an offset of a ball's or an
+/// ellipsoid's net is measured to its poles.
+fn offset_normal(b: &Surface, u: f64, v: f64) -> R<V3> {
+    let (_, su, sv) = b.ev(u, v)?;
+    let (nu, nv) = (norm(su), norm(sv));
+    let n = cross(su, sv);
+    if norm(n) > 1e-12 * nu.max(nv) * nu.max(nv) || nu.max(nv) == 0.0 {
+        return unit(n);
+    }
+    // the parameter the point moves along when the other is collapsed: across `u`'s row where
+    // `S_u` vanishes, so along `v`
+    let axis = if nu <= nv { 1 } else { 0 };
+    let (lo, hi) = b.domain[axis];
+    let at = [u, v][axis];
+    let width = if (hi - lo).is_finite() { hi - lo } else { 1.0 };
+    let step = if (at - lo).abs() <= (hi - at).abs() { 1e-5 * width } else { -1e-5 * width };
+    let read = |k: f64| -> R<V3> {
+        let (a, c) = if axis == 1 { (u, v + k * step) } else { (u + k * step, v) };
+        let (_, su, sv) = b.ev(a, c)?;
+        unit(cross(su, sv))
+    };
+    let (one, two) = (read(1.0)?, read(2.0)?);
+    unit(sub(mul(one, 2.0), two))
 }
 
 /// A surface as a face's integrals see it: itself, or with its parameters swapped, so that the

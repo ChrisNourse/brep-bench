@@ -96,6 +96,29 @@ fn panel(
     Ok(())
 }
 
+/// Whether every path of a loop is an edge's run paired with its run the other way (or a line
+/// along a pole, which has no edge): the loop encloses nothing of its own.
+fn runs_both_ways(ps: &[Path]) -> bool {
+    let mut used = vec![false; ps.len()];
+    for (i, p) in ps.iter().enumerate() {
+        let Some(a) = &p.c else { continue };
+        if used[i] {
+            continue;
+        }
+        let partner = (0..ps.len()).find(|&j| {
+            j != i && !used[j] && matches!(&ps[j].c, Some(b) if Arc::ptr_eq(a, b) && (ps[j].t0, ps[j].t1) == (p.t1, p.t0))
+        });
+        match partner {
+            Some(j) => {
+                used[i] = true;
+                used[j] = true;
+            }
+            None => return false,
+        }
+    }
+    ps.iter().any(|p| p.c.is_some())
+}
+
 impl<'a> Face<'a> {
     /// The face's contribution to every measure (NM of them), its normal outward where the
     /// face's own is: as the standard reads its loops, and, where that differs, as a writer who
@@ -114,12 +137,19 @@ impl<'a> Face<'a> {
         let bounded = !paths.is_empty();
         let periods = face.s.periods();
         let singular = face.s.singular();
+        // loops of edges each run both ways (a seam, out to a pole and back), and lines along a
+        // pole, bound no region of their own: their integrals cancel, and are not taken — what
+        // would be left is the noise of their samples (a fitted curve a hair off its surface
+        // beside a pole, where a hair is a wide angle), whose sign would say whether the face is
+        // all of its surface or none of it, and whose integral there may never settle
         let mut total = [0.0; NM];
-        for ps in &paths {
-            for p in ps {
-                let part = face.green(p)?;
-                for i in 0..NM {
-                    total[i] += part[i];
+        if !(bounded && paths.iter().all(|ps| runs_both_ways(ps))) {
+            for ps in &paths {
+                for p in ps {
+                    let part = face.green(p)?;
+                    for i in 0..NM {
+                        total[i] += part[i];
+                    }
                 }
             }
         }

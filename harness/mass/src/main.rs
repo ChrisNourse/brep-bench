@@ -24,9 +24,14 @@
 //! write loosely. A periodic parameter (an angle) is unwrapped along each loop, so that a loop
 //! round a cylinder or a torus is followed as it winds. Where an edge passes through a singular
 //! point of its surface (the pole of a sphere, the apex of a cone) the loop runs along the
-//! singular line in (u, v) from the direction it arrives in to the one it leaves in. What a
-//! periodic face's loops leave open (whether a face round a sphere holds the pole) is settled by
-//! the face's area in (u, v), which must be positive and no more than the whole surface's.
+//! singular line in (u, v) from the direction it arrives in to the one it leaves in. An offset
+//! surface has its basis's poles where the offset's line there is one point too (a ball's or an
+//! ellipsoid's net), its normal at a pole the limit from inside, and a point's parameters on it
+//! its foot's on the basis, settled on the offset. What a periodic face's loops leave open
+//! (whether a face round a sphere holds the pole) is settled by the face's area in (u, v), which
+//! must be positive and no more than the whole surface's; loops of edges each run both ways (a
+//! seam, out to a pole and back) bound no region of their own, and their integral is not taken —
+//! its noise, of a fitted curve a hair off its surface beside a pole, would decide the face.
 //!
 //! The integral round a loop reads H on those inverted points, and takes the path's rate from
 //! the curve's direction resolved along the surface's two rates S_u and S_v. The two are the same
