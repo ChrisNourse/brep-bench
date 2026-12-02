@@ -82,6 +82,25 @@ pub fn ribbon(x: &[f64], z: &[f64]) -> Result<NurbsSurface, String> {
     .map_err(e)
 }
 
+/// [`ribbon`] cut down to its part u ≥ `u0` and run over 0…1 again: its control points along u,
+/// (xᵢ, zᵢ), split at `u0` by de Casteljau's construction, keeping the far half. Both rows of the
+/// ribbon differ only by the constant (0, 1, 1/10), so one split serves both.
+pub fn ribbon_from(x: &[f64], z: &[f64], u0: f64) -> Result<NurbsSurface, String> {
+    let mut pts: Vec<(f64, f64)> = x.iter().zip(z).map(|(&x, &z)| (x, z)).collect();
+    let n = pts.len();
+    let mut far = vec![pts[n - 1]];
+    for level in 1..n {
+        for i in 0..n - level {
+            let (a, b) = (pts[i], pts[i + 1]);
+            pts[i] = (a.0 + u0 * (b.0 - a.0), a.1 + u0 * (b.1 - a.1));
+        }
+        far.push(pts[n - 1 - level]);
+    }
+    far.reverse();
+    let (x, z): (Vec<f64>, Vec<f64>) = far.into_iter().unzip();
+    ribbon(&x, &z)
+}
+
 /// The solid between `top`, a piece each of whose outer loop's spans lies in an upright plane,
 /// and the plane z = `z`: an upright flat wall under each span, and the flat floor.
 fn under(top: Piece, z: f64, feature: &str) -> Result<Brep, String> {
