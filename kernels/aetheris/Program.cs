@@ -39,6 +39,8 @@ using Aetheris.Kernel.Core.Geometry;
 using Aetheris.Kernel.Core.Step242;
 using Aetheris.Kernel.Core.Topology;
 using Aetheris.Kernel.Firmament;
+using Aetheris.Kernel.Firmament.Assembly;
+using Aetheris.Kernel.Firmament.FirmamentV2;
 using Aetheris.SheetMetal;
 
 static class Runner
@@ -117,7 +119,10 @@ static class Runner
     {
         var source = File.ReadAllText(path);
         if (Code(source).Length == 0) throw new Refused(Refusal(source));
-        var stepText = CompileStep(source, path);
+        var assembly = FirmamentLanguageAnalysisService.HasAssemblyRoot(source, path);
+        if (assembly && step is null)
+            throw new Refused("Assembly output requires STEP to preserve AP242 product structure.");
+        var stepText = assembly ? CompileAssemblyStep(path) : CompileStep(source, path);
         // a STEP asked for is the whole answer (SPEC.md, "A runner"): written, and nothing meshed
         if (step is not null)
         {
@@ -181,6 +186,22 @@ static class Runner
                 .Select(diagnostic => (diagnostic.Message.Split(':')[0], diagnostic.Message)));
         }
         return built.Value.StepText;
+    }
+
+    static string CompileAssemblyStep(string path)
+    {
+        var compilation = new AssemblyM1Pipeline().CompileFile(path);
+        if (!compilation.IsSuccess)
+        {
+            var errors = compilation.Diagnostics.Where(d => d.Severity == AssemblyDiagnosticSeverity.Error).ToArray();
+            throw Failure((errors.Length > 0 ? errors.AsEnumerable() : compilation.Diagnostics)
+                .Select(diagnostic => (diagnostic.Code, diagnostic.Message)));
+        }
+
+        var exported = AssemblyIrAp242Exporter.Export(compilation);
+        if (!exported.IsSuccess)
+            throw new Refused(string.Join("; ", exported.Diagnostics.Select(diagnostic => diagnostic.Message)));
+        return exported.Value;
     }
 
     static Exception Failure(IEnumerable<(string Code, string Message)> diagnostics)
