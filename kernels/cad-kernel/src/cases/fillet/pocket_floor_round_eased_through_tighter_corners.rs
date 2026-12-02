@@ -7,15 +7,15 @@
 //! the edge it stands over and its rate jumping at the side's middle, where the round creases; each
 //! corner by `fillet::roll` with the corners' own 4, a ball as wide as the arc, standing still.
 //! Every piece ends in the ball's section over a seam between a side and a corner, where the radius
-//! is 4 either side, so the eight are glued there into one ring (`boolean::glued`, as the kernel's
+//! is 4 either side, so the eight are glued there into one ring (`fillet::joined`, as the kernel's
 //! own recipe joins a chain of rounds) and the ring filled in at once. (Filled in one by one, two
 //! sides' canals, which only touch at a corner of the floor, are traced against each other, and
 //! their surfaces, carried on along the floor past their contacts, are read as touching along a
 //! line and refused.)
 use crate::sketch::{block, named, rounded_rectangle};
-use cad_kernel::boolean::{combined, glued, Op};
+use cad_kernel::boolean::{combined, Op};
 use cad_kernel::build::prism;
-use cad_kernel::fillet::{roll, roll_varying_creased};
+use cad_kernel::fillet::{joined, roll, roll_varying_creased};
 use cad_kernel::geom::{tolerance, V};
 use cad_kernel::topo::Brep;
 use std::f64::consts::FRAC_1_SQRT_2;
@@ -51,12 +51,7 @@ pub fn build() -> Result<Brep, String> {
         pieces.push(round.piece);
         pieces.push(roll(&part, corner, CORNER, tol).map_err(|e| format!("the corner at {corner:?}: {e}"))?.piece);
     }
-    // glued round the rim at the sections, to within the canals' fit
-    let bar = (2e-7 * part.size()).max(8. * tol);
-    let mut ring = pieces[0].clone();
-    for (k, piece) in pieces.iter().enumerate().skip(1) {
-        ring = glued(&ring, piece, bar).ok_or_else(|| format!("piece {k} of the rim shares no section with those before it"))?;
-    }
-    ring.measure_tolerances();
+    // glued round the rim at the sections, then filled in at once
+    let ring = joined(&pieces, tol)?;
     Ok(combined(&part, &ring, Op::Union, 0.)?)
 }
