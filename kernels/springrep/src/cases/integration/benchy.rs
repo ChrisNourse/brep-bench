@@ -17,15 +17,17 @@
 // (measured numbers, a few of which lie near π or 1/√2 by chance)
 #![allow(clippy::approx_constant)]
 
+use std::f64::consts::TAU;
+
 use springrep::blend::fillet;
 use springrep::boolean::{difference, difference_all, half_space, intersection, union, union_all};
 use springrep::geom::{BSpline, Curve, NurbsSurface};
 use springrep::loft::{Section, loft};
 use springrep::math::{Frame, Vec2, Vec3};
-use springrep::primitive::{block, cone, cylinder};
+use springrep::primitive::{block, cylinder};
 use springrep::profile::{NamedSegment, Profile, ProfileLoop, Segment};
 use springrep::sew::{Piece, Span, sew};
-use springrep::sweep::extrude;
+use springrep::sweep::{extrude, revolve};
 use springrep::topo::Brep;
 
 use crate::shared::{arc_to, at, e, frame};
@@ -442,6 +444,48 @@ const PLATE_CORNERS: [([[f64; 3]; 4], [f64; 3]); 4] = [
       [-28.512857, 6.774108, 7.971042], [-28.512857, 6.500000, 7.971042]], [0.947922, 0., 0.318501]),
 ];
 
+/// The ring round the starboard hawse pipe, as the reference has it (the port one its mirror image):
+/// its face, 0.3 proud of the hull (the hull's offset there), a bicubic net, rows along u, over the
+/// knots `RING_U` × `RING_V`; its rim on that face, a closed cubic in two pieces over `RIM_KNOTS`; and the
+/// direction its wall is ruled in, from the face to the hull (the mean of the reference's, which
+/// turns 0.04 round the rim).
+#[rustfmt::skip]
+const RING_FACE: [[f64; 3]; 36] = [
+    [23.154638, -8.366083, 17.852820], [23.380434, -8.358367, 18.556506], [23.572178, -8.340718, 19.260276],
+    [23.979574, -8.282989, 21.101323], [24.136632, -8.235704, 22.236498], [24.231061, -8.180924, 23.368883],
+    [23.586474, -7.983835, 17.851444], [23.811965, -7.976485, 18.555152], [24.003205, -7.959670, 19.258949],
+    [24.409977, -7.904699, 21.100061], [24.567341, -7.859691, 22.235279], [24.662538, -7.807560, 23.367699],
+    [24.007116, -7.589179, 17.850072], [24.232373, -7.582258, 18.553799], [24.423199, -7.566354, 19.257614],
+    [24.829612, -7.514350, 21.098772], [24.987478, -7.471753, 22.234021], [25.083653, -7.422409, 23.366469],
+    [25.384285, -6.218968, 17.845453], [25.609054, -6.213670, 18.549225], [25.798859, -6.201063, 19.253085],
+    [26.205130, -6.159655, 21.094329], [26.365427, -6.125571, 22.229650], [26.465705, -6.086018, 23.362163],
+    [26.283719, -5.189989, 17.842340], [26.508670, -5.186093, 18.546109], [26.698403, -5.176139, 19.249953],
+    [27.106407, -5.143091, 21.091114], [27.269687, -5.115594, 22.226411], [27.374211, -5.083550, 23.358913],
+    [27.106572, -4.110001, 17.839356], [27.332267, -4.107456, 18.543095], [27.522624, -4.100153, 19.246888],
+    [27.934318, -4.075540, 21.087842], [28.101941, -4.054759, 22.223047], [28.212159, -4.030406, 23.355485],
+];
+#[rustfmt::skip]
+const RING_U: [f64; 10] = [0.852253988985, 0.852253988985, 0.852253988985, 0.852253988985, 0.876302364513, 0.876302364513, 0.933336903132, 0.933336903132, 0.933336903132, 0.933336903132];
+#[rustfmt::skip]
+const RING_V: [f64; 10] = [0.601085378045, 0.601085378045, 0.601085378045, 0.601085378045, 0.669860758304, 0.669860758304, 0.781157913084, 0.781157913084, 0.781157913084, 0.781157913084];
+#[rustfmt::skip]
+const RING_RIM: ([[f64; 3]; 8], [[f64; 3]; 12]) = ([
+    [27.750080, -4.168399, 20.608568], [27.676020, -4.092806, 19.881493], [27.395761, -4.236812, 19.169486],
+    [26.598785, -4.887340, 18.150664], [26.083282, -5.396386, 17.850561], [25.115113, -6.475256, 17.845445],
+    [24.661600, -7.040621, 18.135210], [24.354109, -7.468240, 18.649440],
+], [
+    [24.354109, -7.468240, 18.649440], [24.046618, -7.895859, 19.163671], [23.897414, -8.166985, 19.881566],
+    [23.997901, -8.272468, 21.325698], [24.253840, -8.105920, 22.047418], [25.042411, -7.449548, 23.065006],
+    [25.571243, -6.962693, 23.362893], [26.597222, -5.915702, 23.361607], [27.072971, -5.373902, 23.062926],
+    [27.687812, -4.535711, 22.047385], [27.824140, -4.243992, 21.335643], [27.750080, -4.168399, 20.608568],
+]);
+#[rustfmt::skip]
+const RIM_KNOTS: ([f64; 12], [f64; 16]) = (
+    [0., 0., 0., 0., 0.00214993751335, 0.00214993751335, 0.00429987502669, 0.00429987502669, 0.00644981254004, 0.00644981254004, 0.00644981254004, 0.00644981254004],
+    [0.00644981254004, 0.00644981254004, 0.00644981254004, 0.00644981254004, 0.00859975005338, 0.00859975005338, 0.0107496875667, 0.0107496875667, 0.0128996250801, 0.0128996250801, 0.0150495625934, 0.0150495625934, 0.0171995001068, 0.0171995001068, 0.0171995001068, 0.0171995001068],
+);
+const RING_RULING: [f64; 3] = [-0.729913, 0.671219, 0.129198];
+
 /// The roof's outline in its plane (along x and y), its corners rounded to 1.4.
 #[rustfmt::skip]
 const EAVES: [Corner; 8] = [
@@ -679,7 +723,8 @@ const ROOM: [[f64; 4]; 4] = [
     [-0.05545, -0.99812, -0.02618, 5.1525], [0., 0., 1., 36.614]];
 /// The port door's frame (its jambs, sill, lintel and the slab 0.3 proud of the wall) and doorway
 /// (its jambs, sill, lintel and the wall's depth), as planes; the starboard door's their mirror
-/// images. Each is arched above the lintel: the frame 6 round the doorway's axis, the doorway 4.5.
+/// images. Each is arched: the frame 6 round the doorway's axis, the doorway 4.5, its jambs tangent
+/// to the arch (the lintel's plane here is replaced by the plane through the two tangent lines).
 #[rustfmt::skip]
 const DOOR_FRAME: [[f64; 4]; 6] = [
     [-0.99812, -0.0561, -0.02475, 2.8166], [0.99538, 0.0532, -0.07997, 6.2812], [0., 0., -1., -8.5],
@@ -880,8 +925,8 @@ fn name_plate() -> Result<Brep, String> {
 /// The rounds under the eaves, as the reference has them along each of the four straight eaves:
 /// the round of 0.75 where the wall meets the roof's underside (the cylinder tangent to both), and
 /// the roof's rim rounded 0.4 into it (the cylinder tangent to the eave's face and to the round of
-/// 0.75, 1.15 off its axis), which leaves no flat underside between them. The rounds of 0.75 are
-/// mitred where the walls meet; the rims keep the roof's own rounds round its corners.
+/// 0.75, 1.15 off its axis), which leaves no flat underside between them. The rounds of 0.75 turn
+/// round the house's rounded corners; the rims keep the roof's own rounds round its corners.
 // Workaround: springrep's fillet refuses the round of 0.75 ("a blend 0.8042772443683073 wide does
 // not fit on face roof.start"): the underside reaches no more than 1.0 past the walls, 0.4 of it
 // taken by the rim's round, and the reference rolls the rim on the round of 0.75 instead.
@@ -903,7 +948,32 @@ fn eaves() -> Result<Vec<Brep>, String> {
     };
     let plane = |m: Vec3, d: f64| [m.x, m.y, m.z, d];
     let mut pieces = Vec::new();
-    for (&(w, d), &(i, j)) in walls.iter().zip(&runs) {
+    // round each of the house's rounded corners (0.5), the round of 0.75 turned about the corner:
+    // a torus about the underside's normal, its ring of centres 1.25 out from the corner's axis
+    // where it meets their plane (the corner's axis leans 6° and 9.5° from that normal, so the
+    // ring is 0.02 nearer the corner on its far side than the reference's); and each wall's round
+    // kept to the wall, up to the plane through the corner's axis square to the wall
+    let mut ends: Vec<Vec<[f64; 4]>> = vec![Vec::new(); 4];
+    for (a, b) in [(0, 2), (0, 3), (1, 2), (1, 3)] {
+        let ((wa, da), (wb, db)) = (walls[a], walls[b]);
+        let centre = meet([(wa, da - 0.5), (wb, db - 0.5), (n, under - r)]);
+        let k = wa.cross(wb).unit_or_zero();
+        let beyond = |w: Vec3, other: Vec3| {
+            let t = k.cross(w);
+            let t = if t.dot(other) > 0. { t } else { t * -1. };
+            plane(t * -1., -t.dot(centre))
+        };
+        let (sa, sb) = (beyond(wa, wb), beyond(wb, wa));
+        ends[a].push(sa.map(|c| -c));
+        ends[b].push(sb.map(|c| -c));
+        let sector = convex(&[sa, sb, plane(n, under + 0.45), plane(n * -1., r - under)])?;
+        let frame = Frame::from_axis(centre, n).map_err(e)?;
+        let disc = cylinder(&frame, 1.25, 1.5, "corner").map_err(e)?;
+        let tube = springrep::primitive::torus(&frame, 1.25, r, "corner").map_err(e)?;
+        let piece = intersection(&sector, &disc).map_err(e)?;
+        pieces.push(difference(&piece, &tube).map_err(e)?);
+    }
+    for (k, (&(w, d), &(i, j))) in walls.iter().zip(&runs).enumerate() {
         let along = w.cross(n).unit_or_zero();
         let axis = meet([(w, d + r), (n, under - r), (along, 0.)]);
         let corner = meet([(w, d), (n, under), (along, 0.)]);
@@ -933,12 +1003,7 @@ fn eaves() -> Result<Vec<Brep>, String> {
         // plane through both axes, where this wall is the nearest
         let mut round = vec![plane(w * -1., 0.1 - d), plane(n, under + 0.45)];
         round.extend([side(n - w * n.dot(w), corner), side(centres, corner)]);
-        round.extend(
-            walls
-                .iter()
-                .filter(|o| o.0 != w)
-                .map(|&(o, e)| plane(o - w, e - d)),
-        );
+        round.extend(ends[k].iter().copied());
         let bar = |c: Vec3, r: f64| rod((c - along * 30.).to_array(), along.to_array(), r, 60.);
         pieces.push(difference(&convex(&round)?, &bar(axis, r)?).map_err(e)?);
         // the rim: beyond that plane, within the eave's face and the straight run, up into the roof;
@@ -963,6 +1028,141 @@ fn eaves() -> Result<Vec<Brep>, String> {
         pieces.push(intersection(&convex(&rimmed)?, &bar(rim, 0.4)?).map_err(e)?);
     }
     Ok(pieces)
+}
+
+/// The chimney, turned about its axis x = −4, y = 0 from its meridian (r, z): a cone widening 2°
+/// upward from r 2.75 at z 37; its cap, a cylinder of r 3.5 up to its top at z 48, both rims
+/// rounded 0.3; and the cone rounded 0.3 into the cap's underside, which the two rounds leave none
+/// of, the lower rolled on the cap's rim round, their centres 0.6 apart. (Its bore is cut with the others.)
+fn chimney() -> Result<Brep, String> {
+    let (foot, rise) = (
+        Vec2::new(2.75, 37.),
+        Vec2::new(2f64.to_radians().sin(), 2f64.to_radians().cos()),
+    );
+    let (under, rim, top) = ([3.31949250452, 44.712019], [3.2, 45.3], [3.2, 47.7]);
+    // where the cone meets the round under the cap, and where that round meets the cap's rim
+    let onto = foot + rise * (v2(under) - foot).dot(rise);
+    let meet = (v2(under) + v2(rim)) * 0.5;
+    let low = foot - rise * (1. / rise.y);
+    let meridian: [Corner; 8] = [
+        ([0., low.y], None),
+        ([low.x, low.y], None),
+        ([onto.x, onto.y], Some(under)),
+        ([meet.x, meet.y], Some(rim)),
+        ([3.5, 45.3], None),
+        ([3.5, 47.7], Some(top)),
+        ([3.2, 48.], None),
+        ([0., 48.], None),
+    ];
+    // the sketch's x along the world's x from the axis, its y the world's z
+    let plane = frame([-4., 0., 0.], [0., -1., 0.], [1., 0., 0.])?;
+    let section = Profile::outline(outline(&meridian));
+    revolve(
+        &section,
+        &plane,
+        Vec3::new(-4., 0., 0.),
+        Vec3::Z,
+        TAU,
+        "chimney",
+    )
+    .map_err(e)
+}
+
+/// The solid under a bicubic net `face`, down along `t` to the plane square to it through `base`:
+/// the net, a wall ruled along `t` from each of its edges, and the flat face they bound there.
+fn under_net(face: &NurbsSurface, t: Vec3, base: Vec3) -> Result<Brep, String> {
+    let ((u0, u1), (v0, v1)) = face.domain();
+    let mut pieces = vec![Piece::whole(face.clone(), "face").map_err(e)?];
+    let mut floor = Vec::new();
+    // round the net's edges as Piece::whole goes round them
+    for (along_v, at, from, to) in [
+        (false, v0, u0, u1),
+        (true, u1, v0, v1),
+        (false, v1, u1, u0),
+        (true, u0, v1, v0),
+    ] {
+        let edge = face.iso_curve(along_v, at);
+        let poles = edge.control_points();
+        let down: Vec<Vec3> = poles.iter().map(|&p| p + t * (base - p).dot(t)).collect();
+        let knots = edge.knots().to_vec();
+        let n = poles.len();
+        let ctrl = poles.iter().chain(&down).copied().collect();
+        let wall = NurbsSurface::new((1, 3), (vec![0., 0., 1., 1.], knots), (2, n), ctrl, None)
+            .map_err(e)?;
+        pieces.push(Piece::whole(wall.clone(), "wall").map_err(e)?);
+        floor.push(Span::new(
+            Curve::Nurbs(Box::new(wall.iso_curve(true, 1.))),
+            from,
+            to,
+        ));
+    }
+    pieces.push(Piece::planar(vec![floor], "floor").map_err(e)?);
+    sew(&pieces, 0., "under").map_err(e)
+}
+
+/// The rings round the hawse pipes: each its rim run along its wall's ruling, from inside the hull
+/// out to the ring's face.
+fn hawse_rings() -> Result<Vec<Brep>, String> {
+    let mut rings = Vec::new();
+    for s in [1., -1.] {
+        let mirror = |[x, y, z]: [f64; 3]| Vec3::new(x, -s * y, z);
+        let ctrl = RING_FACE.iter().map(|&p| mirror(p)).collect();
+        let face = NurbsSurface::new(
+            (3, 3),
+            (RING_U.to_vec(), RING_V.to_vec()),
+            (6, 6),
+            ctrl,
+            None,
+        )
+        .map_err(e)?;
+        let t = mirror(RING_RULING);
+        let base = mirror(RING_RIM.0[0]) + t * 1.5;
+        let under = under_net(&face, t, base)?;
+        let plane = Frame::from_axis(base, t * -1.).map_err(e)?;
+        let piece = |poles: &[[f64; 3]], knots: &[f64]| -> Result<NamedSegment, String> {
+            let ctrl = poles.iter().map(|&p| {
+                let q = plane.to_local(mirror(p));
+                Vec3::new(q.x, q.y, 0.)
+            });
+            let curve = BSpline::new(3, knots.to_vec(), ctrl.collect()).map_err(e)?;
+            Ok(NamedSegment::new(
+                Segment::Spline {
+                    curve,
+                    reversed: false,
+                },
+                "rim",
+            ))
+        };
+        let rim = vec![
+            piece(&RING_RIM.0, &RIM_KNOTS.0)?,
+            piece(&RING_RIM.1, &RIM_KNOTS.1)?,
+        ];
+        let section = Profile::outline(rim);
+        let post = extrude(&section, &plane, 3., "ring").map_err(e)?;
+        rings.push(intersection(&post, &under).map_err(e)?);
+    }
+    Ok(rings)
+}
+
+/// A door's straight part, the half-spaces `planes` (its two jambs first, its lintel's fourth),
+/// below the plane through the lines where the jambs touch its arch, the cylinder of radius `r` about
+/// `centre` along `along`; and that cylinder, 8 long from `centre`.
+fn arched(mut planes: [[f64; 4]; 6], centre: V, along: V, r: f64) -> Result<(Brep, Brep), String> {
+    let (c, a) = (Vec3::from_array(centre), Vec3::from_array(along));
+    let touch = |[x, y, z, d]: [f64; 4]| {
+        let n = Vec3::new(x, y, z);
+        c + n * ((d - n.dot(c)) / n.dot(n))
+    };
+    let (t0, t1) = (touch(planes[0]), touch(planes[1]));
+    let chord = (t1 - t0).cross(a);
+    let chord = if chord.dot(c - t0) > 0. {
+        chord
+    } else {
+        chord * -1.
+    };
+    // the side away from the arch's axis
+    planes[3] = [chord.x, chord.y, chord.z, chord.dot(t0)];
+    Ok((convex(&planes)?, rod(centre, along, r, 8.)?))
 }
 
 /// The rod of radius `r` from `foot` along `along` for `h`.
@@ -1032,7 +1232,24 @@ pub fn build() -> Result<Brep, String> {
         &band,
     )
     .map_err(e)?;
-    let boat = difference(&boat, &well()?).map_err(e)?;
+    let well = well()?;
+    let boat = difference(&boat, &well).map_err(e)?;
+    // the well's floor rounded 1 into the ramp, up to the walls: the corner between them less the
+    // cylinder tangent to both, across the well
+    // Workaround: springrep's fillet_edges refuses it ("unsupported: a blend whose edge ends where
+    // more than one other face, or a face other than a plane, cylinder or cone, meets it"): the
+    // edge ends on the well's walls, B-spline nets.
+    let (axis, onto) = ([5.4821, 9.5], [6.29894, 8.92300]);
+    let corner = [
+        [axis[0], 8.4],
+        [6.05, 8.4],
+        [onto[0] + 0.08, onto[1] - 0.06],
+        axis,
+    ];
+    let corner = across(outline(&corner.map(|p| (p, None))), 20.)?;
+    let bar = rod([axis[0], -20., axis[1]], [0., 1., 0.], 1., 40.)?;
+    let round = difference(&intersection(&corner, &well).map_err(e)?, &bar).map_err(e)?;
+    let boat = union(&boat, &round).map_err(e)?;
     // the wheelhouse: its walls, less its room and the room's upper part over the console
     let room = |front: f64, floor: f64| {
         let mut planes = ROOM.to_vec();
@@ -1085,21 +1302,12 @@ pub fn build() -> Result<Brep, String> {
         cargo_at(15.5, 5.9984, -17.9984),
     ];
     let cargo = loft(&box_sections, true, "cargo").map_err(e)?;
-    // the rod holder, leaning back 16.3°, its bore 1 wide of 1.75
+    // the rod holder, leaning back 16.3°, its top rim rounded 0.1, its bore 1 wide of 1.75
     let lean = [-0.28046, 0., 0.95987];
     let rod_holder = rod([-27.1342, 0., 12.4748], scale(lean, -1.), 1.75, 8.)?;
+    let rod_holder = fillet(&rod_holder, &[("rod.start", "rod.side")], 0.1, "rim").map_err(e)?;
     let up = [0., 0., 1.];
-    // the chimney: a cone widening 2° upward from r 2.75 at z 37, under a lip from z 45 to 48
-    let flare = 2f64.to_radians().tan();
-    let chimney = cone(
-        &at([-4., 0., 36.]),
-        2.75 - flare,
-        2.75 + 8. * flare,
-        9.,
-        "chimney",
-    )
-    .map_err(e)?;
-    let lip = rod([-4., 0., 45.], up, 3.5, 3.)?;
+    let chimney = chimney()?;
     let plate = name_plate()?;
     // the back window's frame: r 6, 0.3 proud of the wall
     let back = [C15, 0., S15];
@@ -1109,25 +1317,17 @@ pub fn build() -> Result<Brep, String> {
         6.,
         0.5,
     )?;
-    let mut stack = vec![
-        boat, house, roof, cargo, rod_holder, chimney, lip, ring, plate,
-    ];
+    let mut stack = vec![boat, house, roof, cargo, rod_holder, chimney, ring, plate];
     stack.extend(eaves()?);
     for s in [1., -1.] {
         // a door's frame: 1.5 round the doorway, 0.3 proud of the wall
         let frame = DOOR_FRAME.map(|[a, b, c, d]| [a, s * b, c, d]);
-        let arch = rod([2.17, 6.0057 * s, 27.4935], [-0.05545, s, -0.02618], 6., 8.)?;
-        let above = convex(&[frame[4], frame[5], [0., 0., -1., -27.52]])?;
-        stack.push(union(&convex(&frame)?, &intersection(&arch, &above).map_err(e)?).map_err(e)?);
-        // the ring round the hawse pipe, 0.3 proud of the hull
-        let inward = [-0.72359, -0.67887 * s, 0.12474];
-        stack.push(rod(
-            add([25.7376, 6.089 * s, 20.624], scale(inward, -0.3)),
-            inward,
-            2.763,
-            1.5,
-        )?);
+        let along = [-0.05545, s, -0.02618];
+        let slab = convex(&[frame[4], frame[5]])?;
+        let (jambs, arch) = arched(frame, [2.17, 6.0057 * s, 27.4935], along, 6.)?;
+        stack.push(union(&jambs, &intersection(&arch, &slab).map_err(e)?).map_err(e)?);
     }
+    stack.extend(hawse_rings()?);
     // the front window's frame: 1.5 round the window, 0.3 proud of the wall, square to it
     let front = [C45, 0., -S45];
     stack.push(rounded(
@@ -1174,14 +1374,14 @@ pub fn build() -> Result<Brep, String> {
     cuts.extend(lettering()?);
     for s in [1., -1.] {
         // a doorway, the door below its arch and the arch, and a hawse pipe
-        let arch = rod(
+        let doorway = DOORWAY.map(|[a, b, c, d]| [a, s * b, c, d]);
+        let (jambs, arch) = arched(
+            doorway,
             [2.392, 2.0057 * s, 27.5982],
             [-0.05545, s, -0.02618],
             4.5,
-            8.,
         )?;
-        let doorway = convex(&DOORWAY.map(|[a, b, c, d]| [a, s * b, c, d]))?;
-        cuts.push(union(&doorway, &arch).map_err(e)?);
+        cuts.push(union(&jambs, &arch).map_err(e)?);
         cuts.push(rod(
             [20.6648, 1.0843 * s, 21.4209],
             [0.70711, 0.6984 * s, -0.11062],
