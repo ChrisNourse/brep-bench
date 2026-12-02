@@ -3,10 +3,9 @@
 //! control points (0, 0, 0), (10, 0, 0), (20, 20, 0) and (30, 20, 0), its x axis the curve's
 //! tangent and its z axis up.
 //!
-//! The motion is given by its places (`sweep::RigidMotion::Carried`) for kentron's sweep of a
-//! solid (`sweep::solid`), which refuses it: the key's top and bottom faces are carried along
-//! their own planes while the frame turns, beside faces it carries out, and their edges sweep
-//! regions of those planes over one another, which kentron's sweep does not resolve.
+//! The motion is given by its places (`sweep::RigidMotion::Carried`) for kentron's cut by a
+//! moving solid (`sweep::cut`): the frame turns only about upright axes and the key is a prism
+//! standing upright, so the cut is the plane region the key's outline sweeps, extruded.
 use crate::bench::{d, frame, p};
 use crate::shared::swept::bezier_frame;
 use kentron::primitives::Cuboid;
