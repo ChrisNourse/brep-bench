@@ -17,6 +17,5 @@ use std::sync::Arc;
 pub fn build(m: &mut Model) -> kentron::Result<Shape> {
     let block = Cuboid::new(42.0, 32.0, 8.0).with_frame(frame(p(-6.0, -6.0, -8.0), d(0.0, 0.0, 1.0))).build(m)?;
     let key = Cuboid::new(3.0, 1.6, 4.0).with_frame(frame(p(-1.5, -0.8, -1.5), d(0.0, 0.0, 1.0))).build(m)?;
-    let swept = sweep::solid(m, key, &RigidMotion::Carried(Carriage(Arc::new(bezier_frame))))?;
-    kentron::boolean::difference(m, block, swept)
+    sweep::cut(m, block, key, &RigidMotion::Carried(Carriage(Arc::new(bezier_frame))))
 }
