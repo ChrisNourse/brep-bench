@@ -931,7 +931,7 @@ fn eaves() -> Result<Vec<Brep>, String> {
         let centres = along.cross(rim - axis);
         // the round: outside the wall, under the roof, above its axis, on the wall's side of the
         // plane through both axes, where this wall is the nearest
-        let mut round = vec![plane(w * -1., 0.1 - d), plane(n, under + 0.1)];
+        let mut round = vec![plane(w * -1., 0.1 - d), plane(n, under + 0.45)];
         round.extend([side(n - w * n.dot(w), corner), side(centres, corner)]);
         round.extend(
             walls
@@ -1039,7 +1039,17 @@ pub fn build() -> Result<Brep, String> {
         planes.extend([[C45, 0., -S45, front], [0., 0., -1., -floor]]);
         convex(&planes)
     };
+    // its four upright corners rounded 0.5
     let house = convex(&HOUSE)?;
+    let upright: Vec<_> = house
+        .edge_ids()
+        .filter(|&k| {
+            let edge = house.edge(k);
+            let (a, b) = (house.vertex(edge.start).point, house.vertex(edge.end).point);
+            (a.z - b.z).abs() > 20.
+        })
+        .collect();
+    let house = springrep::blend::fillet_edges(&house, &upright, 0.5, "corner").map_err(e)?;
     let rooms = [room(5.8069, 8.5)?, room(8.2992, 20.5)?];
     // the roof: a slab 3 thick leaning 5.5°, its corners rounded 1.4 and its rims 0.4
     let roof_plane = frame(
