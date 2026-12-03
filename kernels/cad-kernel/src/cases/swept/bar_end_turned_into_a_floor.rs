@@ -4,10 +4,10 @@
 //! (10, 0, 0) + a u + b v, u = (cos 20°, 0, −sin 20°), v = (0, 1, 0); the bar is that rectangle
 //! carried 3 along n = (sin 20°, 0, cos 20°).
 use crate::sketch::polygon;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{prism, revolve};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{add, scale};
@@ -49,7 +49,7 @@ pub fn build() -> Result<Brep, String> {
     let bar = prism(&end, 0., LENGTH)?;
     // the turn about z: a screw that does not advance, a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: 0. });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the sector by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the sector by the
     // Boolean: the end's contact line turned into a cone, the inner side's into a hyperboloid,
     // every edge turned (a bar's flat faces mesh exactly, at any bar)
     let size = blank.size().max(bar.size());

@@ -104,11 +104,11 @@ pub fn worm_thread(at: V, from: f64, to: f64) -> Result<Brep, String> {
 /// The blank `blank` less what the worm's thread on the line through `at` along x (from x = `from`
 /// to `to`) passes through as it turns by t about its axis while the gear turns by t/30 about the z
 /// axis, t from 0 to 60π: the kernel's arrangement cutting the sweep from the blank
-/// (`swept::closed::cut_from`).
+/// (`sweeps::cut_from`).
 pub fn hobbed(blank: &Brep, at: V, from: f64, to: f64) -> Result<Brep, String> {
     let thread = worm_thread(at, from, to)?;
     let path = in_mesh(turn(at, [1., 0., 0.], 1.), 1. / 30.);
-    cad_kernel::swept::closed::cut_from(blank, &thread, &path, [0., 60. * std::f64::consts::PI], 0.01,
+    cad_kernel::sweeps::cut_from(blank, &thread, &path, [0., 60. * std::f64::consts::PI], 0.01,
         cad_kernel::geom::tolerance(blank.size()))
         .map_err(|why| format!("the worm's sweep not cut: {why:?}"))
 }

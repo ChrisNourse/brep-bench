@@ -3,10 +3,10 @@
 //! ball's centre along (0, sin 20°, cos 20°), turned rigidly about z, right-handed, from −140° to
 //! +30°: it starts clear and stops halfway across.
 use crate::sketch::polygon;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism, revolve, sphere};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::FRAC_PI_3;
@@ -38,7 +38,7 @@ pub fn build() -> Result<Brep, String> {
     let tool = combined(&ball, &stem, Op::Union, 0.)?;
     // the turn about z: a screw that does not advance, a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: 0. });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the sector by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the sector by the
     // Boolean: the ball's great circle through the axis turned into a torus, the stem's side (about
     // an axis leaning to the turn's) touching along a curve turned into a surface of revolution,
     // its flat end's rim a sharp circle leaning to the axis

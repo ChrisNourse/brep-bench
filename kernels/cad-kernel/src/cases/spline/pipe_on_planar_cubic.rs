@@ -1,6 +1,6 @@
 //! A pipe of radius 20 along the planar cubic Bézier curve (0, 0, 0), (12, −16, 0), (32, −16, 0),
 //! (44, 0, 0) in the xy plane, its section the disc square to the curve; flat ends.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::nurbs::BSpline;
 use cad_kernel::topo::Brep;

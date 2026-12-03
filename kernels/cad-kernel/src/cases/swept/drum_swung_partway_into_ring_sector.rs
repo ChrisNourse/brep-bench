@@ -2,10 +2,10 @@
 //! the cylinder of radius 1 about the vertical line through (10, 0) from z = −0.5 to 0.5, turned
 //! rigidly about z, right-handed, from −140° to +30°: it starts clear and stops halfway across.
 use crate::sketch::polygon;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{disc, prism, revolve};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use std::f64::consts::FRAC_PI_3;
@@ -29,7 +29,7 @@ pub fn build() -> Result<Brep, String> {
     let drum = prism(&disc(DRUM_FOOT, UP, DRUM_RADIUS), 0., DRUM_HEIGHT)?;
     // the turn about z: a screw that does not advance, a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: 0. });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the sector by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the sector by the
     // Boolean: a drum about an axis along the turn's, its side's generators in the plane through
     // both axes turned into cylinders about z and its flat ends kept in their planes
     let size = block.size().max(drum.size());

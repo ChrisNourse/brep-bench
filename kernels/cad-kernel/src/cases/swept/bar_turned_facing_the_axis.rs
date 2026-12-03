@@ -3,10 +3,10 @@
 //! (10, 0, 0) square to e = (cos 20°, 0, −sin 20°), facing the axis squarely, 3 deep along e, 4
 //! wide across y and 6 long along (sin 20°, 0, cos 20°) about (10, 0, 0).
 use crate::sketch::polygon;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{prism, revolve};
 use cad_kernel::geom::{tolerance, V};
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Screw, Trajectory};
 use cad_kernel::util::space::{add, scale};
@@ -41,7 +41,7 @@ pub fn build() -> Result<Brep, String> {
     let bar = prism(&side, 0., DEPTH)?;
     // the turn about z: a screw that does not advance, a radian a radian of the roll
     let path = Trajectory::Twist(Screw { origin: [0.; 3], axis: UP, ratio: 1., advance: 0. });
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the sector by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the sector by the
     // Boolean: the inner side's contact line, its line in the plane through the axis, turned into a
     // cone, and every edge turned (a box's flat faces mesh exactly, at any bar)
     let size = blank.size().max(bar.size());
