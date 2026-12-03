@@ -5,21 +5,24 @@
 //! transom and flat faces at the keel and at z = 30, its stem and the transom's corners rounded 2,
 //! and kept below the gunwale's band: between the sheer and 1.7 below (each turning from the ramp
 //! into the bow's plane by the reference's own round), within its outline in plan aft stood
-//! upright and the reference's own outline at the bow, round the stem, stood square to the bow's
-//! plane. The deck well is cut by the reference's own 16 × 8 nets for its walls, run on smoothly
-//! past their ends until they meet each other at the stem and the transom's inside (its own cubic)
-//! at the stern, those creases filleted 0.6 as the reference's are; kept above the deck, whose
-//! corners are rounded 1. The wheelhouse,
-//! its room and the door frames are half-spaces of the reference's planes; the roof a slab with its
-//! corners and rims rounded, the walls filleted into its underside; the cargo box a ruled
-//! loft; the windows, the frames, the wheel, the chimney (a 2° cone), the rod holder (its foot
-//! rounded into the floor, the transom's inside and the gunwale's top), the drain and the hawse
-//! pipes are cylinders and rounded rectangles on the reference's axes; the transom's name plate is
-//! its face's cubic run across. The gunwale's outer top edge is rounded 0.2 all round. The
-//! lettering engraved in the keel is its own cubics; that inside the back wall, polygons within
-//! 0.02 of its outlines. Not built: the rounds round the well's floor, along the gunwale's
-//! underside and its inner top edge (springrep's fillet refuses them), the corners' rounds of the
-//! walls and the name plate's own lettering.
+//! upright and the reference's own outline at the bow (each side's own: the reference is not
+//! quite symmetric there), round the stem, stood square to the bow's plane. The deck well is cut
+//! by the reference's own 16 × 8 nets for its walls, run on smoothly past their ends until they
+//! meet each other at the stem and the transom's inside (its own cubic) at the stern, those creases
+//! filleted 0.6 as the reference's are; kept above the deck, whose corners are rounded 1. The
+//! wheelhouse, its room and the door frames are half-spaces of the reference's planes; the roof a
+//! slab with its corners and rims rounded, the walls filleted into its underside; the cargo box a
+//! ruled loft; the windows, the frames, the wheel, the chimney (a 2° cone), the rod holder (its
+//! foot rounded into the floor, the transom's inside and the gunwale's top), the drain and the
+//! hawse pipes are cylinders and rounded rectangles on the reference's axes; the rings round the
+//! hawse pipes are walled by the reference's own ruled nets; the transom's name plate is its
+//! face's cubic run across. The gunwale's outer top edge is rounded 0.2 all round, and its
+//! underside 0.2 into the hull. The lettering engraved in the keel is its own cubics; that inside
+//! the back wall, polygons within 0.02 of its outlines. Not built: the rounds round the well's
+//! floor, along the gunwale's outer underside edge and its inner top edge (springrep's fillet
+//! refuses them), the corners' rounds of the walls and the name plate's own lettering; and port's
+//! outer top round where the ramp turns into the bow is springrep's, against port's final side,
+//! where the reference's was made against an earlier one and cut by the final side afterwards.
 // (measured numbers, a few of which lie near π or 1/√2 by chance)
 #![allow(clippy::approx_constant)]
 
@@ -457,9 +460,10 @@ const PLATE_CORNERS: [([[f64; 3]; 4], [f64; 3]); 4] = [
 
 /// The ring round the starboard hawse pipe, as the reference has it (the port one its mirror image):
 /// its face, 0.3 proud of the hull (the hull's offset there), a bicubic net, rows along u, over the
-/// knots `RING_U` × `RING_V`; its rim on that face, a closed cubic in two pieces over `RIM_KNOTS`; and the
-/// direction its wall is ruled in, from the face to the hull (the mean of the reference's, which
-/// turns 0.04 round the rim).
+/// knots `RING_U` × `RING_V`; its wall, ruled from its rim on that face toward the hull, a closed
+/// cubic in two pieces over `RIM_KNOTS`, the rim's poles (`RING_RIM`) and each ruling's other end
+/// 0.3 along it (`RING_WALL`), the rulings turning round the ring; and a direction the face is
+/// stood down along to the hull, the mean of the rulings.
 #[rustfmt::skip]
 const RING_FACE: [[f64; 3]; 36] = [
     [23.154638, -8.366083, 17.852820], [23.380434, -8.358367, 18.556506], [23.572178, -8.340718, 19.260276],
@@ -481,14 +485,31 @@ const RING_U: [f64; 10] = [0.852253988985, 0.852253988985, 0.852253988985, 0.852
 const RING_V: [f64; 10] = [0.601085378045, 0.601085378045, 0.601085378045, 0.601085378045, 0.669860758304, 0.669860758304, 0.781157913084, 0.781157913084, 0.781157913084, 0.781157913084];
 #[rustfmt::skip]
 const RING_RIM: ([[f64; 3]; 8], [[f64; 3]; 12]) = ([
-    [27.750080, -4.168399, 20.608568], [27.676020, -4.092806, 19.881493], [27.395761, -4.236812, 19.169486],
-    [26.598785, -4.887340, 18.150664], [26.083282, -5.396386, 17.850561], [25.115113, -6.475256, 17.845445],
-    [24.661600, -7.040621, 18.135210], [24.354109, -7.468240, 18.649440],
+    [27.750079925, -4.168398946, 20.608567664], [27.676019810, -4.092806161, 19.881492786],
+    [27.395761085, -4.236811961, 19.169485947], [26.598785341, -4.887340084, 18.150664488],
+    [26.083282311, -5.396385915, 17.850561498], [25.115112999, -6.475255502, 17.845444898],
+    [24.661599786, -7.040621371, 18.135209927], [24.354108984, -7.468240205, 18.649440373],
 ], [
-    [24.354109, -7.468240, 18.649440], [24.046618, -7.895859, 19.163671], [23.897414, -8.166985, 19.881566],
-    [23.997901, -8.272468, 21.325698], [24.253840, -8.105920, 22.047418], [25.042411, -7.449548, 23.065006],
-    [25.571243, -6.962693, 23.362893], [26.597222, -5.915702, 23.361607], [27.072971, -5.373902, 23.062926],
-    [27.687812, -4.535711, 22.047385], [27.824140, -4.243992, 21.335643], [27.750080, -4.168399, 20.608568],
+    [24.354108984, -7.468240205, 18.649440373], [24.046618182, -7.895859040, 19.163670818],
+    [23.897414154, -8.166984675, 19.881565663], [23.997901468, -8.272468408, 21.325697932],
+    [24.253840270, -8.105920311, 22.047418113], [25.042411183, -7.449547605, 23.065005553],
+    [25.571243214, -6.962692549, 23.362892868], [26.597222407, -5.915702374, 23.361607107],
+    [27.072971112, -5.373901514, 23.062925790], [27.687811665, -4.535710788, 22.047385101],
+    [27.824140040, -4.243991730, 21.335642543], [27.750079925, -4.168398946, 20.608567664],
+]);
+#[rustfmt::skip]
+const RING_WALL: ([[f64; 3]; 8], [[f64; 3]; 12]) = ([
+    [27.515917252, -3.985825370, 20.651401436], [27.441573417, -3.912396831, 19.932000347],
+    [27.163133507, -4.056399514, 19.227570225], [26.372375584, -4.702441803, 18.218408653],
+    [25.861240296, -5.206962742, 17.920340334], [24.901957823, -6.274782573, 17.911990800],
+    [24.453046307, -6.833646863, 18.196546214], [24.149220423, -7.255880907, 18.703516299],
+], [
+    [24.149220423, -7.255880907, 18.703516299], [23.845394539, -7.678114950, 19.210486384],
+    [23.698732152, -7.945258370, 19.919308986], [23.800572304, -8.047481246, 21.348139610],
+    [24.055229266, -7.881620129, 22.063810898], [24.837850347, -7.230271449, 23.074928133],
+    [25.362042149, -6.747747194, 23.372195438], [26.378182116, -5.710973334, 23.374275968],
+    [26.848917867, -5.174916436, 23.079521558], [27.456312983, -4.346750130, 22.075180186],
+    [27.590261087, -4.059253909, 21.370802526], [27.515917252, -3.985825370, 20.651401436],
 ]);
 #[rustfmt::skip]
 const RIM_KNOTS: ([f64; 12], [f64; 16]) = (
@@ -659,6 +680,52 @@ const STEM_KNOTS: [f64; 14] = [
     0.25, 0.5, 0.5, 0.5, 1., 1.,
     1., 1.,
 ];
+/// The port side's own (the reference is not quite symmetric there): its cubic from the stem
+/// (`BOW_PORT`, over its knots scaled to 0..1, within 3e-3 of the starboard one's mirror image) and
+/// the centre of its arc of 79.2, 2.2 from the mirror of starboard's.
+const BOW_ARC_PORT: [f64; 2] = [3.536058609, -63.007613456];
+#[rustfmt::skip]
+const BOW_PORT: [[f64; 2]; 81] = [
+    [36.548547724, 1.354724408], [36.546170194, 1.358129142], [36.543792088, 1.361533418], [36.539034722, 1.368341054],
+    [36.531896944, 1.378551133], [36.515230020, 1.402365026], [36.481847739, 1.449954312], [36.414889414, 1.544978868],
+    [36.280197498, 1.734411735], [36.007710886, 2.110811132], [35.450312796, 2.853733644], [34.784823877, 3.680163639],
+    [34.220886211, 4.333174595], [34.000256676, 4.581367408], [33.911706265, 4.680407184], [33.867277424, 4.729813181],
+    [33.733576187, 4.877638065], [33.643900868, 4.975651069], [33.508578339, 5.121867376], [33.463336003, 5.170472375],
+    [33.372581967, 5.267415123], [33.327070267, 5.315752870], [33.190131555, 5.460365667], [32.914639684, 5.747989476],
+    [32.634314902, 6.030818273], [32.256271139, 6.403679492], [32.065071109, 6.587949034], [31.774987232, 6.861095268],
+    [31.677745301, 6.951600999], [31.482164110, 7.131523738], [31.383835960, 7.220930290], [31.186168728, 7.398573781],
+    [31.086820207, 7.486819433], [30.937024810, 7.618323484], [30.886956578, 7.662020690], [30.786626463, 7.749071678],
+    [30.736359289, 7.792430185], [30.484514379, 8.008390313], [30.281411118, 8.178497316], [29.871979459, 8.513437416],
+    [29.459300918, 8.843068047], [29.040271024, 9.162312621], [28.618099200, 9.476419349], [28.192785444, 9.785388230],
+    [27.761184254, 10.084075577], [27.326402996, 10.377562713], [27.107448916, 10.521749646], [26.666392666, 10.804975595],
+    [26.000086157, 11.222092643], [25.319517901, 11.615888151], [24.629314686, 11.993928082], [24.397641122, 12.117315462],
+    [24.106027496, 12.268243750], [24.047603688, 12.298264111], [23.930553544, 12.357973650], [23.754674538, 12.447041186],
+    [23.518951878, 12.563807279], [23.341243658, 12.649883591], [23.222567546, 12.706934264], [23.163127508, 12.735292833],
+    [22.984500904, 12.819867356], [22.626021746, 12.987011666], [22.263851789, 13.148120592], [21.777654784, 13.357530066],
+    [21.532910686, 13.459543841], [21.224901190, 13.583660762], [21.163181902, 13.608319370], [21.039600808, 13.657269340],
+    [20.854055069, 13.730128023], [20.419898234, 13.896173903], [20.045684421, 14.031735510], [19.732691599, 14.140969583],
+    [19.670035635, 14.162629701], [19.544609091, 14.205577133], [19.356297350, 14.269439072], [19.167470646, 14.331626036],
+    [18.536907556, 14.535205516], [18.028794200, 14.686155146], [17.005263417, 14.964297072], [16.489846655, 15.091491533],
+    [15.970734724, 15.206667028],
+];
+#[rustfmt::skip]
+const BOW_PORT_KNOTS: [f64; 85] = [
+    0., 0., 0., 0., 0.00048828125, 0.00048828125,
+    0.0009765625, 0.001953125, 0.00390625, 0.0078125, 0.015625, 0.03125,
+    0.0625, 0.125, 0.15625, 0.1640625, 0.1640625, 0.171875,
+    0.171875, 0.1875, 0.1875, 0.1953125, 0.1953125, 0.203125,
+    0.203125, 0.21875, 0.25, 0.25, 0.28125, 0.28125,
+    0.296875, 0.296875, 0.3125, 0.3125, 0.328125, 0.328125,
+    0.3359375, 0.3359375, 0.34375, 0.34375, 0.375, 0.375,
+    0.40625, 0.4375, 0.4375, 0.46875, 0.5, 0.5,
+    0.53125, 0.53125, 0.5625, 0.625, 0.625, 0.65625,
+    0.65625, 0.6640625, 0.6640625, 0.671875, 0.6875, 0.6953125,
+    0.6953125, 0.703125, 0.703125, 0.71875, 0.75, 0.75,
+    0.78125, 0.78125, 0.7890625, 0.7890625, 0.796875, 0.8125,
+    0.84375, 0.84375, 0.8515625, 0.8515625, 0.859375, 0.875,
+    0.875, 0.9375, 0.9375, 1., 1., 1.,
+    1.,
+];
 
 type V = [f64; 3];
 
@@ -666,7 +733,6 @@ fn v2([x, y]: [f64; 2]) -> Vec2 {
     Vec2::new(x, y)
 }
 
-/// The prism through y = ±`w` of a closed outline drawn in (x, z).
 /// The gunwale's outer top edges: where a face of its side outline (`across`) that faces up meets
 /// a face of its plan (`plan`).
 fn gunwale_top(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
@@ -693,6 +759,33 @@ fn gunwale_top(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
         .collect()
 }
 
+/// The gunwale's underside edges: where a face of its side outline (`across`) that faces down
+/// meets a face of the hull (`hull`, or the hull's rounds, `round`).
+fn gunwale_under(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
+    let named = |f: springrep::topo::FaceId, what: &[&str]| {
+        boat.face(f).names.iter().any(|n| what.contains(&n.feature.as_str()))
+    };
+    let up = |f: springrep::topo::FaceId, p: Vec3| {
+        let s = &boat.face(f).surface;
+        let uv = s.project(p);
+        let n = s.normal(uv.x, uv.y);
+        if boat.face(f).reversed { -n.z } else { n.z }
+    };
+    boat.edge_ids()
+        .filter(|&k| {
+            let x = boat.edge(k);
+            let Some(c) = x.curve.as_ref() else { return false };
+            let m = c.eval(0.5 * (x.range.0 + x.range.1));
+            let faces: Vec<springrep::topo::FaceId> =
+                boat.edge_uses(k).iter().map(|&u| boat.coedge_face(u)).collect();
+            faces.len() == 2
+                && faces.iter().any(|&f| named(f, &["across"]) && up(f, m) < -0.3)
+                && faces.iter().any(|&f| named(f, &["hull", "round"]))
+        })
+        .collect()
+}
+
+/// The prism through y = ±`w` of a closed outline drawn in (x, z).
 fn across(outline: Vec<NamedSegment>, w: f64) -> Result<Brep, String> {
     // looking along −y the sketch's x is the world's x and its y the world's z
     let plane = frame([0., w, 0.], [0., -1., 0.], [1., 0., 0.])?;
@@ -752,22 +845,23 @@ fn cubic(
 /// The band's outline at the bow, in its plane (see `BOW`), closed aft by lines out at the arc's
 /// lowest point, run on aft past the transom.
 fn bow_outline() -> Result<Vec<NamedSegment>, String> {
-    let ([cu, cy], r) = BOW_ARC;
-    // the arc's centre moved (by 5e-3) to put the arc through the cubic's end, which it meets
-    let end = v2(BOW[BOW.len() - 1]);
-    let c = end + (Vec2::new(cu, cy) - end) * (r / (Vec2::new(cu, cy) - end).norm());
-    let low = Vec2::new(c.x, c.y - r);
+    let r = BOW_ARC.1;
+    // each arc's centre moved (by 5e-3 or less) to put the arc through its cubic's end, which it
+    // meets
+    let centre = |[cu, cy]: [f64; 2], end: Vec2| end + (Vec2::new(cu, cy) - end) * (r / (Vec2::new(cu, cy) - end).norm());
+    let (end, port_end) = (v2(BOW[BOW.len() - 1]), v2(BOW_PORT[BOW_PORT.len() - 1]));
+    let (c, cp) = (centre(BOW_ARC.0, end), centre(BOW_ARC_PORT, port_end));
+    let (low, high) = (Vec2::new(c.x, c.y - r), Vec2::new(cp.x, cp.y + r));
     let aft = -60.;
-    let flip = |p: Vec2| Vec2::new(p.x, -p.y);
     Ok(vec![
         NamedSegment::line(Vec2::new(aft, low.y), low, "side"),
         arc_to(c, low, end, true, "round"),
         cubic(&BOW, &BOW_KNOTS, false, true, "bow")?,
         cubic(&STEM, &STEM_KNOTS, false, false, "stem")?,
-        cubic(&BOW, &BOW_KNOTS, true, false, "bow")?,
-        arc_to(flip(c), flip(end), flip(low), true, "round"),
-        NamedSegment::line(flip(low), Vec2::new(aft, -low.y), "side"),
-        NamedSegment::line(Vec2::new(aft, -low.y), Vec2::new(aft, low.y), "side"),
+        cubic(&BOW_PORT, &BOW_PORT_KNOTS, false, false, "bow")?,
+        arc_to(cp, port_end, high, true, "round"),
+        NamedSegment::line(high, Vec2::new(aft, high.y), "side"),
+        NamedSegment::line(Vec2::new(aft, high.y), Vec2::new(aft, low.y), "side"),
     ])
 }
 
@@ -1283,8 +1377,9 @@ fn under_net(face: &NurbsSurface, t: Vec3, base: Vec3, feature: &str) -> Result<
     sew(&pieces, 0., feature).map_err(e)
 }
 
-/// The rings round the hawse pipes: each its rim run along its wall's ruling, from inside the hull
-/// out to the ring's face.
+/// The rings round the hawse pipes: each within its wall, every ruling run on along itself out
+/// past the ring's face and in past the hull, the tube closed at each end by a cone of the end's
+/// poles to their centre; and under the ring's face, stood down along the mean ruling.
 fn hawse_rings() -> Result<Vec<Brep>, String> {
     let mut rings = Vec::new();
     for s in [1., -1.] {
@@ -1301,28 +1396,44 @@ fn hawse_rings() -> Result<Vec<Brep>, String> {
         let t = mirror(RING_RULING);
         let base = mirror(RING_RIM.0[0]) + t * 1.5;
         let under = under_net(&face, t, base, "under")?;
-        let plane = Frame::from_axis(base, t * -1.).map_err(e)?;
-        let piece = |poles: &[[f64; 3]], knots: &[f64]| -> Result<NamedSegment, String> {
-            let ctrl = poles.iter().map(|&p| {
-                let q = plane.to_local(mirror(p));
-                Vec3::new(q.x, q.y, 0.)
-            });
-            let curve = BSpline::new(3, knots.to_vec(), ctrl.collect()).map_err(e)?;
-            Ok(NamedSegment::new(
-                Segment::Spline {
-                    curve,
-                    reversed: false,
-                },
-                "rim",
-            ))
+        // the wall's two pieces, each ruling from a ring's length out past the face to eight in
+        let ends = |rim: &[[f64; 3]], wall: &[[f64; 3]], at: f64| -> Vec<Vec3> {
+            rim.iter()
+                .zip(wall)
+                .map(|(&a, &b)| mirror(a) + (mirror(b) - mirror(a)) * at)
+                .collect()
         };
-        let rim = vec![
-            piece(&RING_RIM.0, &RIM_KNOTS.0)?,
-            piece(&RING_RIM.1, &RIM_KNOTS.1)?,
+        let pieces = [
+            (&RING_RIM.0[..], &RING_WALL.0[..], &RIM_KNOTS.0[..]),
+            (&RING_RIM.1[..], &RING_WALL.1[..], &RIM_KNOTS.1[..]),
         ];
-        let section = Profile::outline(rim);
-        let post = extrude(&section, &plane, 3., "ring").map_err(e)?;
-        rings.push(intersection(&post, &under).map_err(e)?);
+        let rows: Vec<[Vec<Vec3>; 2]> = pieces
+            .iter()
+            .map(|&(rim, wall, _)| [ends(rim, wall, -1.), ends(rim, wall, 8.)])
+            .collect();
+        let mut sewn = Vec::new();
+        for (k, &(_, _, knots)) in pieces.iter().enumerate() {
+            let n = knots.len() - 4;
+            let ruled = |a: &[Vec3], b: &[Vec3]| {
+                NurbsSurface::new(
+                    (1, 3),
+                    (vec![0., 0., 1., 1.], knots.to_vec()),
+                    (2, n),
+                    a.iter().chain(b).copied().collect(),
+                    None,
+                )
+                .map_err(e)
+            };
+            sewn.push(Piece::whole(ruled(&rows[k][0], &rows[k][1])?, "wall").map_err(e)?);
+            for end in 0..2 {
+                let all: Vec<Vec3> = rows.iter().flat_map(|r| r[end].iter().copied()).collect();
+                let apex = all.iter().fold(Vec3::new(0., 0., 0.), |a, &p| a + p) * (1. / all.len() as f64);
+                let cone = ruled(&rows[k][end], &vec![apex; n])?;
+                sewn.push(Piece::whole(cone, "end").map_err(e)?);
+            }
+        }
+        let tube = sew(&sewn, 0., "ring").map_err(e)?;
+        rings.push(intersection(&tube, &under).map_err(e)?);
     }
     Ok(rings)
 }
@@ -1428,6 +1539,9 @@ pub fn build() -> Result<Brep, String> {
     )
     .map_err(e)?;
     let boat = difference(&boat, &well()?).map_err(e)?;
+    // the gunwale's underside rounded 0.2 into the hull
+    let under = gunwale_under(&boat);
+    let boat = springrep::blend::fillet_edges(&boat, &under, 0.2, "under").map_err(e)?;
     // the wheelhouse: its walls, less its room and the room's upper part over the console
     let room = |front: f64, floor: f64| {
         let mut planes = ROOM.to_vec();
