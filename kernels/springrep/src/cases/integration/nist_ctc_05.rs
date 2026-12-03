@@ -91,10 +91,14 @@ fn flange_hub_and_bar() -> Result<Brep, String> {
         ],
         "turn",
     )?;
-    // Workaround: springrep refuses the bar's roots as one fillet ("a rolling-ball fillet on
-    // edges that do not run on from one to the next"), and refuses the hub's round to the crown
-    // beside its round to the flat or to the walls, in one fillet or after them, in any order
-    // (see the report). So the bar is drawn as a slab standing up past its crown, the rounds it
+    // Workaround: springrep refuses the hub's round to the crown beside its round to the walls,
+    // in any order: in one fillet with them or with the round to the flat ("a rolling-ball fillet
+    // along a chain that turns a sharp corner, other than between plane walls meeting at a convex
+    // edge"), after the walls' ("a rolling-ball fillet whose contact ends past more of its end
+    // face than a run"), after the walls' and the flat's ("a rolling-ball fillet over a round made
+    // earlier, whose chain ends on a face that is no plane"), and before the walls' ("a blend
+    // whose edge ends where more than one other face, or a face other than a plane, cylinder or
+    // cone, meets it"). So the bar is drawn as a slab standing up past its crown, the rounds it
     // takes are made by fillet (its walls to the hub, then the hub and walls to the flange, which
     // close in a ball at each corner), and the slab is cut down by two tools that carry the other
     // two rounds: all above the flat but the hub and its round to the flat, turned; then all above
@@ -218,29 +222,27 @@ fn block_and_shaft(body: Brep) -> Result<Brep, String> {
     let above = block(&at([-150., -150., top]), Vec3::new(300., 300., 100.), "top").map_err(e)?;
     let blk = difference(&union(&wing, &core).map_err(e)?, &above).map_err(e)?;
     let mut body = union(&body, &blk).map_err(e)?;
-    // Workaround: springrep refuses the foot rounds as fillets ("fillets that meet at a vertex
-    // other than as mirror images on one plane" where the core's side meets its arc, and "fillets
-    // that cross past the corner ... off a wall's plane" where the leaning front meets a wing's
-    // end). So the rounds' material is built from their sections: behind each wall the section of
-    // its round, swept along the wall (turned, for the arc), and the material behind every wall
-    // of the wing taken in common, and of the core likewise: so each round is carried on past a
-    // convex corner and trimmed where it meets the next, and at the wing's concave corners with
-    // the core the two run on into each other.
+    // the wing's foot rounds, its front and back, then its ends, each carried on past the wing's
+    // corners and trimmed where it meets the next
+    body = fillet(&body, &[("turn.hub_top", "wing.face")], R, "foot").map_err(e)?;
+    let ends = [("turn.hub_top", "wing.start"), ("turn.hub_top", "wing.end")];
+    body = fillet(&body, &ends, R, "foot").map_err(e)?;
+    // Workaround: springrep refuses the core's foot rounds as fillets ("fillets that meet at a
+    // vertex other than as mirror images on one plane" where its side meets its arc, in one
+    // fillet; "a blend whose edge meets the face it ends on at a glancing angle" for the arc after
+    // the sides, and "a blend whose edge ends where more than one other face, or a face other than
+    // a plane, cylinder or cone, meets it" for the sides after the arc). So their material is
+    // built from their sections: behind each wall the section of its round, swept along the wall
+    // (turned, for the arc), and taken in common: so each round is carried on past a convex corner
+    // and trimmed where it meets the next, and at the wing's concave corners with the core the
+    // wing's back round and the core's sides run on into each other.
     let (t0, t1) = (-150., 150.);
-    let behind_front = along_x(&foot_section(front(HUB_TOP), lean.tan(), 200., 1.), t0, t1, "foot")?;
-    let back = frame([t1, 0., 0.], [-1., 0., 0.], [0., -1., 0.])?;
-    let behind_back = foot_section(-(front(HUB_TOP) + thick), -lean.tan(), 200., 1.);
-    let behind_back = extrude(&behind_back, &back, t1 - t0, "foot").map_err(e)?;
     // behind the wall x = `x`, the material on the axis' side
-    let behind_end = |x: f64| -> Result<Brep, String> {
+    let behind_side = |x: f64| -> Result<Brep, String> {
         let sx = x.signum();
         let f = frame([0., -sx * t1, 0.], [0., sx, 0.], [-sx, 0., 0.])?;
         extrude(&foot_section(-sx * x, 0., 200., 1.), &f, t1 - t0, "foot").map_err(e)
     };
-    let mut wing_foot = intersection(&behind_front, &behind_back).map_err(e)?;
-    for x in [-xw, xw] {
-        wing_foot = intersection(&wing_foot, &behind_end(x)?).map_err(e)?;
-    }
     let behind_arc = foot_section(-ra, 0., ra, -1.);
     let plane = frame([0., yc, 0.], [0., -1., 0.], [1., 0., 0.])?;
     let behind_arc = revolve(&behind_arc, &plane, Vec3::new(0., yc, 0.), Vec3::Z, TAU, "foot")
@@ -248,9 +250,9 @@ fn block_and_shaft(body: Brep) -> Result<Brep, String> {
     let inside_wing = block(&at([-150., -45., 100.]), Vec3::new(300., 200., 60.), "foot").map_err(e)?;
     let mut core_foot = intersection(&behind_arc, &inside_wing).map_err(e)?;
     for x in [-xc, xc] {
-        core_foot = intersection(&core_foot, &behind_end(x)?).map_err(e)?;
+        core_foot = intersection(&core_foot, &behind_side(x)?).map_err(e)?;
     }
-    body = union(&body, &union(&wing_foot, &core_foot).map_err(e)?).map_err(e)?;
+    body = union(&body, &core_foot).map_err(e)?;
     // the shaft, its foot rounded
     let (rs, end, c) = (1.25 * IN, 19. * IN, 0.25 * IN);
     let shaft = turned(

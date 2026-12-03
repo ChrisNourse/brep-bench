@@ -3,17 +3,23 @@
 //!
 //! The hull is the reference's own 12 × 6 bicubic side net and its mirror image, sewn with a ruled
 //! transom and flat faces at the keel and at z = 30, its stem and the transom's corners rounded 2,
-//! and kept below the gunwale's band: the band's outline in plan stood upright between the sheer and
-//! 1.7 below. The deck well is cut by the reference's own 16 × 8 nets for its walls, run on straight
-//! past their ends and sewn shut, with the transom's inside, kept above the deck. The wheelhouse,
+//! and kept below the gunwale's band: between the sheer and 1.7 below (each turning from the ramp
+//! into the bow's plane by the reference's own round), within its outline in plan aft stood
+//! upright and the reference's own outline at the bow, round the stem, stood square to the bow's
+//! plane. The deck well is cut by the reference's own 16 × 8 nets for its walls, run on smoothly
+//! past their ends until they meet each other at the stem and the transom's inside (its own cubic)
+//! at the stern, those creases filleted 0.6 as the reference's are; kept above the deck, whose
+//! corners are rounded 1. The wheelhouse,
 //! its room and the door frames are half-spaces of the reference's planes; the roof a slab with its
-//! corners and rims rounded, the walls rounded into its underside by hand; the cargo box a ruled
-//! loft; the windows, the frames, the wheel, the chimney (a 2° cone), the rod holder, the drain and
-//! the hawse pipes are cylinders and rounded rectangles on the reference's axes; the transom's name
-//! plate is its face's cubic run across. The lettering engraved in the keel is its own cubics; that
-//! inside the back wall, polygons within 0.02 of its outlines. Not built: the rounds round the
-//! well's floor and along the gunwale (springrep's fillet refuses them), the corners' rounds of the
-//! walls and the name plate's own lettering.
+//! corners and rims rounded, the walls filleted into its underside; the cargo box a ruled
+//! loft; the windows, the frames, the wheel, the chimney (a 2° cone), the rod holder (its foot
+//! rounded into the floor), the drain and the hawse pipes are cylinders and rounded rectangles on
+//! the reference's axes; the transom's name plate is its face's cubic run across. The lettering
+//! engraved in the keel is its own cubics; that inside the back wall, polygons within 0.02 of its
+//! outlines. Not built: the rounds round the well's floor (springrep's fillet refuses them along
+//! the walls, and rounds the transom's alone only slowly), along the gunwale's edges and where the
+//! rod holder meets the transom and the gunwale (springrep's fillet refuses them), the corners'
+//! rounds of the walls and the name plate's own lettering.
 // (measured numbers, a few of which lie near π or 1/√2 by chance)
 #![allow(clippy::approx_constant)]
 
@@ -120,10 +126,15 @@ const WELL_NET: [[[f64; 3]; 8]; 16] = [
      [25.4149, -0.4185, 14.2111], [26.7995, -0.3684, 17.2691], [28.0432, -0.2659, 22.4169],
      [28.2598, -0.2166, 24.4915], [28.3785, -0.1627, 26.6201]],
 ];
-/// The transom's inside, aft in the deck well: the poles of its section (x, z), a cubic.
+/// The transom's inside, aft in the deck well: a cubic in (x, z) run straight across, its poles
+/// from the bottom up over the knots `TRANSOM_V`.
 #[rustfmt::skip]
-const TRANSOM: [[f64; 2]; 6] = [[-26.7026, 9.20651], [-26.8341, 9.63482], [-26.9536, 10.0611],
-                                [-27.0673, 10.5155], [-27.0748, 10.5456], [-27.0822, 10.5757]];
+const TRANSOM: [[f64; 2]; 6] = [[-26.70258993, 9.206513679], [-26.834083517, 9.634823387],
+    [-26.953637701, 10.061141288], [-27.067336547, 10.515530331], [-27.074794414, 10.545592716],
+    [-27.082191823, 10.575669545]];
+#[rustfmt::skip]
+const TRANSOM_V: [f64; 10] = [0.292540530324, 0.292540530324, 0.292540530324, 0.292540530324,
+    0.33885526461, 0.33885526461, 0.342134843652, 0.342134843652, 0.342134843652, 0.342134843652];
 /// What is engraved 0.3 deep in the keel: shapes each bounded by loops (an outline and its holes)
 /// of two cubics over uniform knots, (x, y) pole after pole, to the reference's own poles; and a dot
 /// of radius 1.
@@ -502,32 +513,94 @@ const DECK: [Corner; 6] = [([-40., 8.5], None), ([6., 8.5], None), ([10.239, 14.
 type Corner = ([f64; 2], Option<[f64; 2]>);
 
 /// The gunwale's band, 1.7 deep, seen from the side (x, z): its top, the sheer, an arc of radius
-/// 103.08 aft, one of 2 into the ramp, the ramp and the bow's plane; its underside, arcs of 104.78
-/// and 3 about centres near those, the ramp and the bow's plane 1.7 lower.
+/// 103.08 aft, one of 2 into the ramp, the ramp, the reference's cubic (`SHEER_ROUND`) into the
+/// bow's plane and that plane; its underside, arcs of 104.78 and 3 about centres near those, the
+/// ramp, an arc of 1.5 and the bow's plane 1.7 lower.
 #[rustfmt::skip]
-const SHEER: [Corner; 5] = [
+const SHEER: [Corner; 6] = [
     ([-40., 12.04058], Some([-23.08122, 113.7248])),
     ([4.16021, 14.30734], Some([3.63167, 16.23624])),
-    ([5.26512, 15.08219], None), ([9.5619, 21.16384], None), ([40., 30.29039], None)];
+    ([5.26512, 15.08219], None), ([9.163765804, 20.600322148], None),
+    ([10.222800833, 21.362003397], None), ([40., 30.29039], None)];
+/// The sheer's round from the ramp into the bow's plane (x, z), a cubic over the knots 0, ½, 1.
 #[rustfmt::skip]
-const UNDER: [Corner; 5] = [
-    ([40., 28.51561], None), ([10.61192, 19.7039], None),
+const SHEER_ROUND: [[f64; 2]; 6] = [[9.163765804, 20.600322148], [9.293804403, 20.784378565],
+    [9.450502525, 20.94166468], [9.813425269, 21.201831239], [10.010518031, 21.298352617],
+    [10.222800833, 21.362003397]];
+#[rustfmt::skip]
+const UNDER: [Corner; 6] = [
+    ([40., 28.51561], None), ([11.10759, 19.85252], Some([11.538404141692, 18.415722719741])),
+    ([10.31332, 19.28126], None),
     ([6.50879, 13.89634], Some([4.05862, 15.62743])),
     ([4.85847, 12.73634], Some([-23.08122, 113.7248])),
     ([-40., 10.31759], None)];
-/// The band's outline in plan (y ≤ 0, the other side its mirror image): the transom, arcs of 2.12,
-/// 320.93 and 41.01 about the centres given, then the bow's sides to the stem (where the band
-/// stands square to the bow's plane, halfway between its outline there and 1.7 below).
+/// The band's outline in plan aft (y ≤ 0, the other side its mirror image), stood upright: the
+/// transom, arcs of 2.12, 320.93 and 41.01 about the centres given, the last run on forward past
+/// the stem (the bow's outline, `BOW`, lies within it there).
 #[rustfmt::skip]
-const PLAN: [Corner; 16] = [
+const PLAN: [Corner; 4] = [
     ([-29.1765, -9.12044], Some([-27.0565, -9.12044])),
     ([-27.25923, -11.23072], Some([-57.94942, -330.68683])),
-    ([-1.00857, -14.85169], Some([6.26856, 25.51254])), ([11.2, -15.20489], None),
-    ([12.83, -14.60], None), ([14.91, -13.87], None), ([16.94, -12.99], None),
-    ([18.88, -11.98], None), ([20.77, -10.82], None), ([22.58, -9.54], None),
-    ([24.32, -8.12], None), ([25.96, -6.58], None), ([27.50, -4.95], None),
-    ([28.92, -3.20], None), ([29.80, -1.98], None), ([30.22, -1.35], None)];
-const STEM: [f64; 2] = [30.63, 0.];
+    ([-1.00857, -14.85169], Some([6.26856, 25.51254])), ([36., -2.74102], None)];
+/// The band's outline at the bow, stood square to the bow's plane (along `BOW_N`, in (x, z)) as
+/// the reference has it, drawn in that plane (along the plane, forward and up, and y): an arc of
+/// 79.2 about the centre given, running on aft (y ≤ 0, the other side its mirror image), then the
+/// reference's cubic `BOW` to the stem, round which its cubic `STEM` runs; each over its knots
+/// (the reference's, scaled to run from 0 to 1).
+const BOW_N: [f64; 2] = [-0.28720688576101716, 0.9578685738510572];
+const BOW_ARC: ([f64; 2], f64) = ([5.743038182711091, 63.324825440833], 79.2);
+#[rustfmt::skip]
+const BOW: [[f64; 2]; 77] = [
+    [36.548547724, -1.354724408], [36.547362654, -1.356421484], [36.546170277, -1.358128697], [36.543792289, -1.361532781],
+    [36.540224872, -1.366638548], [36.531897854, -1.378549503], [36.515231642, -1.402361409], [36.481850530, -1.449945217],
+    [36.414893722, -1.544952955], [36.280203027, -1.734329957], [36.007722723, -2.110537786], [35.768885557, -2.428661253],
+    [35.284219552, -3.059163586], [34.951796619, -3.471847195], [34.439219218, -4.079416550], [34.222751894, -4.330193124],
+    [34.002641650, -4.577976548], [33.914305596, -4.676850036], [33.781363579, -4.824800445], [33.647105402, -4.971669450],
+    [33.466920393, -5.166530103], [33.330900919, -5.311951966], [33.193555471, -5.456284361], [33.101696632, -5.552263406],
+    [33.055614214, -5.600137098], [32.824677317, -5.838677679], [32.638089322, -6.027028357], [32.261271474, -6.398813511],
+    [31.975921457, -6.673958159], [31.686480729, -6.943580692], [31.492612778, -7.122104047], [31.395225069, -7.210753223],
+    [31.199543769, -7.386828709], [31.052103380, -7.517968174], [30.903645651, -7.647734316], [30.804447954, -7.733940162],
+    [30.754736166, -7.776890626], [30.505613028, -7.990881326], [30.304509075, -8.159636693], [29.289993732, -8.991270259],
+    [28.449595604, -9.617718654], [27.363583535, -10.352837712], [27.144586100, -10.497438398], [26.702983314, -10.781769389],
+    [26.480381266, -10.921504152], [25.807089871, -11.333303822], [25.350932149, -11.597986886], [24.655459041, -11.979843126],
+    [24.421755543, -12.104591876], [24.127241033, -12.257308080], [24.068218976, -12.287690472], [23.949935804, -12.348132546],
+    [23.890663952, -12.378197602], [23.712592526, -12.467855085], [23.593528967, -12.526914369], [23.354703470, -12.643608546],
+    [23.234937796, -12.701245210], [22.994723702, -12.815087151], [22.633492188, -12.983649237], [22.269536381, -13.145625346],
+    [21.781852265, -13.355768026], [21.536815881, -13.457952081], [21.167465872, -13.606887706], [21.044049963, -13.655809505],
+    [20.858476750, -13.728105897], [20.796544120, -13.752023644], [20.672528994, -13.799496836], [20.610446499, -13.823052282],
+    [20.423974090, -13.893174871], [20.299358963, -13.939197559], [20.049527131, -14.029788620], [19.924286750, -14.074365022],
+    [19.547965296, -14.205803428], [19.296214415, -14.290401199], [18.033125583, -14.698303543], [17.008791163, -14.976372295],
+    [15.970731379, -15.206668221],
+];
+#[rustfmt::skip]
+const BOW_KNOTS: [f64; 81] = [
+    0., 0., 0., 0., 0.000244140625, 0.000244140625,
+    0.00048828125, 0.0009765625, 0.001953125, 0.00390625, 0.0078125, 0.015625,
+    0.03125, 0.0625, 0.0625, 0.125, 0.125, 0.15625,
+    0.1640625, 0.1640625, 0.171875, 0.1875, 0.1875, 0.203125,
+    0.2109375, 0.2109375, 0.21875, 0.21875, 0.25, 0.25,
+    0.28125, 0.296875, 0.296875, 0.3125, 0.3125, 0.328125,
+    0.3359375, 0.3359375, 0.34375, 0.34375, 0.375, 0.375,
+    0.5, 0.5, 0.53125, 0.53125, 0.5625, 0.5625,
+    0.625, 0.625, 0.65625, 0.65625, 0.6640625, 0.6640625,
+    0.671875, 0.671875, 0.6875, 0.6875, 0.703125, 0.703125,
+    0.71875, 0.75, 0.75, 0.78125, 0.78125, 0.796875,
+    0.796875, 0.8046875, 0.8046875, 0.8125, 0.8125, 0.828125,
+    0.828125, 0.84375, 0.84375, 0.875, 0.875, 1.,
+    1., 1., 1.,
+];
+#[rustfmt::skip]
+const STEM: [[f64; 2]; 10] = [
+    [36.548547724, -1.354724408], [36.685981316, -1.157913050], [36.793304897, -0.942905413], [36.866875151, -0.712835748],
+    [36.940459417, -0.482722268], [36.978093013, -0.244127783], [36.978313715, -0.002125436], [36.978756216, 0.483080801],
+    [36.825748207, 0.957760298], [36.548547724, 1.354724408],
+];
+#[rustfmt::skip]
+const STEM_KNOTS: [f64; 14] = [
+    0., 0., 0., 0., 0.25, 0.25,
+    0.25, 0.5, 0.5, 0.5, 1., 1.,
+    1., 1.,
+];
 
 type V = [f64; 3];
 
@@ -566,6 +639,52 @@ fn outline(corners: &[Corner]) -> Vec<NamedSegment> {
         from = to;
     }
     out
+}
+
+/// The cubic through `poles` (y negated if `mirror`) over `knots`, as a piece of an outline, run
+/// from its last pole back to its first if `back`.
+fn cubic(
+    poles: &[[f64; 2]],
+    knots: &[f64],
+    mirror: bool,
+    back: bool,
+    name: &str,
+) -> Result<NamedSegment, String> {
+    let s = if mirror { -1. } else { 1. };
+    let ctrl = poles
+        .iter()
+        .map(|&[x, y]| Vec3::new(x, s * y, 0.))
+        .collect();
+    let curve = BSpline::new(3, knots.to_vec(), ctrl).map_err(e)?;
+    Ok(NamedSegment::new(
+        Segment::Spline {
+            curve,
+            reversed: back,
+        },
+        name,
+    ))
+}
+
+/// The band's outline at the bow, in its plane (see `BOW`), closed aft by lines out at the arc's
+/// lowest point, run on aft past the transom.
+fn bow_outline() -> Result<Vec<NamedSegment>, String> {
+    let ([cu, cy], r) = BOW_ARC;
+    // the arc's centre moved (by 5e-3) to put the arc through the cubic's end, which it meets
+    let end = v2(BOW[BOW.len() - 1]);
+    let c = end + (Vec2::new(cu, cy) - end) * (r / (Vec2::new(cu, cy) - end).norm());
+    let low = Vec2::new(c.x, c.y - r);
+    let aft = -60.;
+    let flip = |p: Vec2| Vec2::new(p.x, -p.y);
+    Ok(vec![
+        NamedSegment::line(Vec2::new(aft, low.y), low, "side"),
+        arc_to(c, low, end, true, "round"),
+        cubic(&BOW, &BOW_KNOTS, false, true, "bow")?,
+        cubic(&STEM, &STEM_KNOTS, false, false, "stem")?,
+        cubic(&BOW, &BOW_KNOTS, true, false, "bow")?,
+        arc_to(flip(c), flip(end), flip(low), true, "round"),
+        NamedSegment::line(flip(low), Vec2::new(aft, -low.y), "side"),
+        NamedSegment::line(Vec2::new(aft, -low.y), Vec2::new(aft, low.y), "side"),
+    ])
 }
 
 /// The hull below z = 30: the side's net and its mirror image, sewn with a ruled transom between
@@ -624,91 +743,179 @@ fn hull() -> Result<Brep, String> {
     fillet(&hull, &corners, 2., "round").map_err(e)
 }
 
-/// The deck well: its two walls' nets, each run on straight, along its slope, down to z = 5 and up
-/// to z = 29 (three poles more each way over a knot of multiplicity 3, so the walls are unchanged),
-/// closed by sheets ruled across at the stem and the stern and by flat faces at those heights; kept
-/// above the deck.
-fn well() -> Result<Brep, String> {
-    let (low, high) = (5., 29.);
+/// How far past a net's edge the pole beside that edge goes when the net is run on straight, in
+/// the net's own steps there (pole to pole), and how many of that step's widths in the parameter
+/// the run is wide: at the foot and at the head.
+const RUN: [f64; 2] = [2., 0.5];
+
+/// A row of poles run on straight, along its own slope, from its first pole down to z = `low` and
+/// from its last up to z = `high`: three poles more each way over a knot of multiplicity 3, so the
+/// row itself is unchanged. The pole beside the row's own goes `RUN` of the row's own steps past
+/// it, and the run is as many of that step's widths wide in the parameter (see `run_on_knots`):
+/// the derivative along the row is then the same on both sides of that knot. Were each row's pole
+/// put by that row's own length instead, the derivatives would agree in direction row by row and
+/// differ in length from row to row, and a net of such rows would crease along the knot between
+/// its rows, where a rolling ball's contact has two places to rest.
+fn run_on(row: &[Vec3], low: f64, high: f64) -> Result<Vec<Vec3>, String> {
+    let n = row.len();
     let run = |a: Vec3, b: Vec3, z: f64| a + (a - b) * ((z - a.z) / (a.z - b.z));
-    let walls = [-1., 1.].map(|s| {
-        WELL_NET
+    let (foot, head) = (run(row[0], row[1], low), run(row[n - 1], row[n - 2], high));
+    let near = (
+        row[0] + (row[0] - row[1]) * RUN[0],
+        row[n - 1] + (row[n - 1] - row[n - 2]) * RUN[1],
+    );
+    // each pole beside the row's own falls short of its run's end
+    if (near.0 - row[0]).norm() >= (foot - row[0]).norm()
+        || (near.1 - row[n - 1]).norm() >= (head - row[n - 1]).norm()
+    {
+        return Err("a run too short for its pole beside the net".into());
+    }
+    let mut out = vec![foot, (foot + near.0) * 0.5, near.0];
+    out.extend(row);
+    out.extend([near.1, (near.1 + head) * 0.5, head]);
+    Ok(out)
+}
+
+/// The knots of a clamped cubic's row run on by `run_on`: its own, with each end's knot kept 3
+/// times (inside now) and the run's own end 4 times, `RUN` of the end span's widths past it.
+fn run_on_knots(knots: &[f64]) -> Vec<f64> {
+    let n = knots.len();
+    let (first, last) = (knots[4] - knots[0], knots[n - 1] - knots[n - 5]);
+    let mut out = vec![knots[0] - RUN[0] * first; 4];
+    out.extend(&knots[1..n - 1]);
+    out.extend([knots[n - 1] + RUN[1] * last; 4]);
+    out
+}
+
+/// The deck well: inside each wall (the reference's net, run on straight, along its slope, down to
+/// z = 7 and up to 29 (see `run_on`), and forward past the stem and aft past the transom: three
+/// poles more each way over a knot of multiplicity 3, so the walls are unchanged, and each run as
+/// wide in the parameter as its poles are spaced, so the walls are smooth across those knots), forward of the transom's inside (its
+/// cubic, run on straight down and up, run across) and below z = 28.5; the creases where the walls
+/// meet at the stem and the transom's inside at its corners rounded 0.6 as the reference's are.
+/// Kept above the deck.
+fn well() -> Result<Brep, String> {
+    let (low, high) = (7., 29.);
+    // each column run on along its ends' direction, `back` and `on` times the end span (its poles a
+    // third of that apart, the run a third of as many end spans wide in the parameter)
+    let reach = |row: &[Vec3], a: Vec3, b: Vec3, back: f64, on: f64| -> Vec<Vec3> {
+        let (foot, head) = (row[0] + (row[0] - row[1]) * back, a + (a - b) * on);
+        let mut out: Vec<Vec3> = (0..3)
+            .map(|k| foot + (row[0] - foot) * (k as f64 / 3.))
+            .collect();
+        out.extend(row);
+        out.extend((1..4).map(|k| a + (head - a) * (k as f64 / 3.)));
+        out
+    };
+    let ext = |k: &[f64], lo: f64, hi: f64| {
+        let n = k.len();
+        let mut out = vec![lo; 4];
+        out.extend(&k[1..n - 1]);
+        out.extend([hi; 4]);
+        out
+    };
+    let vknots = run_on_knots(&WELL_V);
+    let wall = |s: f64, aft: f64, fore: f64| -> Result<Brep, String> {
+        // each row bottom to top, run on down and up
+        let rows: Vec<Vec<Vec3>> = WELL_NET
             .iter()
             .map(|row| {
                 let row: Vec<Vec3> = row
                     .iter()
                     .map(|&[x, y, z]| Vec3::new(x, s * y, z))
                     .collect();
-                let (foot, head) = (run(row[0], row[1], low), run(row[7], row[6], high));
-                let mut out: Vec<Vec3> = (0..3)
-                    .map(|k| foot + (row[0] - foot) * (k as f64 / 3.))
-                    .collect();
-                out.extend(&row);
-                out.extend((1..4).map(|k| row[7] + (head - row[7]) * (k as f64 / 3.)));
-                out
+                run_on(&row, low, high)
             })
-            .collect::<Vec<_>>()
-    });
-    let n = WELL_V.len();
-    let mut vknots = vec![WELL_V[0] - 1.; 4];
-    vknots.extend(&WELL_V[1..n - 1]);
-    vknots.extend([WELL_V[n - 1] + 1.; 4]);
-    let rows = WELL_NET.len();
-    let cols = walls[0][0].len();
-    let net = |rows: &[&Vec<Vec3>], uknots: &[f64], du: usize| {
-        let ctrl = rows.iter().flat_map(|r| r.iter().copied()).collect();
-        NurbsSurface::new(
-            (du, 3),
-            (uknots.to_vec(), vknots.clone()),
-            (rows.len(), cols),
-            ctrl,
-            None,
+            .collect::<Result<_, String>>()?;
+        // then each column (along u) run on aft and forward
+        let (nu, nv) = (rows.len(), rows[0].len());
+        let columns: Vec<Vec<Vec3>> = (0..nv)
+            .map(|j| {
+                let col: Vec<Vec3> = rows.iter().map(|r| r[j]).collect();
+                reach(&col, col[nu - 1], col[nu - 2], aft, fore)
+            })
+            .collect();
+        // the poles beside the net's own lie a third of the reach past its edge: the run is as
+        // many of the end span's widths wide in the parameter, so the wall is smooth across it
+        let n = WELL_U.len();
+        let uknots = ext(
+            &WELL_U,
+            WELL_U[0] - aft / 3. * (WELL_U[4] - WELL_U[0]),
+            WELL_U[n - 1] + fore / 3. * (WELL_U[n - 1] - WELL_U[n - 5]),
+        );
+        let mu = columns[0].len();
+        let ctrl = (0..mu)
+            .flat_map(|i| columns.iter().map(move |c| c[i]))
+            .collect();
+        let net =
+            NurbsSurface::new((3, 3), (uknots, vknots.clone()), (mu, nv), ctrl, None).map_err(e)?;
+        // the wall's inside is toward y = 0: the solid from it across to y = 20 s
+        let t = Vec3::new(0., s, 0.);
+        under_net(
+            &net,
+            t,
+            Vec3::new(0., 20. * s, 0.),
+            if s < 0. { "port" } else { "starboard" },
         )
-        .map_err(e)
     };
-    let sheets = [
-        net(&walls[0].iter().collect::<Vec<_>>(), &WELL_U, 3)?,
-        net(&walls[1].iter().collect::<Vec<_>>(), &WELL_U, 3)?,
-        net(&[&walls[0][0], &walls[1][0]], &[0., 0., 1., 1.], 1)?,
-        net(
-            &[&walls[0][rows - 1], &walls[1][rows - 1]],
-            &[0., 0., 1., 1.],
-            1,
-        )?,
-    ];
-    let mut pieces = sheets
-        .iter()
-        .map(|s| Piece::whole(s.clone(), "well").map_err(e))
-        .collect::<Result<Vec<_>, _>>()?;
-    for (v, j) in [(vknots[0], 0), (vknots[vknots.len() - 1], cols - 1)] {
-        let rim = |s: &NurbsSurface| Curve::Nurbs(Box::new(s.iso_curve(false, v)));
-        let (u0, u1) = (WELL_U[0], WELL_U[WELL_U.len() - 1]);
-        let across = |i: usize, a: usize| Span::line(walls[a][i][j], walls[1 - a][i][j]).map_err(e);
-        let ring = vec![
-            Span::new(rim(&sheets[0]), u0, u1),
-            across(rows - 1, 0)?,
-            Span::new(rim(&sheets[1]), u1, u0),
-            across(0, 1)?,
-        ];
-        pieces.push(Piece::planar(vec![ring], "cap").map_err(e)?);
-    }
-    let cavity = sew(&pieces, 0., "well").map_err(e)?;
-    // the transom's inside, aft of the walls' ends: its section (through its cubic's poles) run on
-    // straight down to z = 7 and up to 12, and forward into the well to x = −25.5, across |y| ≤ 8.5 (within the walls)
-    let [a, z] = [TRANSOM[0], TRANSOM[5]];
-    let mut inside: Vec<Corner> = TRANSOM.iter().map(|&p| (p, None)).collect();
-    inside.extend(
-        [
-            [z[0] - 0.246 * (12. - z[1]), 12.],
-            [-25.5, 12.],
-            [-25.5, 7.],
-            [a[0] + 0.307 * (a[1] - 7.), 7.],
-        ]
-        .map(|p| (p, None)),
+    // (the walls' net is the starboard one, y ≤ 0: its mirror image the port wall)
+    // forward of the transom's inside: its cubic, run on straight down to z = 6.5 and up to 29.5
+    let run2 = |a: [f64; 2], b: [f64; 2], z: f64| {
+        Vec2::new(a[0] + (a[0] - b[0]) * ((z - a[1]) / (a[1] - b[1])), z)
+    };
+    let (foot, head) = (
+        run2(TRANSOM[0], TRANSOM[1], 6.5),
+        run2(TRANSOM[5], TRANSOM[4], 29.5),
     );
-    let inside = outline(&inside);
-    let cavity = union(&cavity, &across(inside, 8.5)?).map_err(e)?;
-    intersection(&cavity, &across(outline(&DECK), 20.)?).map_err(e)
+    let inside = vec![
+        cubic(&TRANSOM, &TRANSOM_V, false, false, "transom")?,
+        NamedSegment::line(v2(TRANSOM[5]), Vec2::new(head.x, head.y), "transom"),
+        NamedSegment::line(Vec2::new(head.x, head.y), Vec2::new(40., 29.5), "side"),
+        NamedSegment::line(Vec2::new(40., 29.5), Vec2::new(40., 6.5), "side"),
+        NamedSegment::line(Vec2::new(40., 6.5), Vec2::new(foot.x, foot.y), "side"),
+        NamedSegment::line(Vec2::new(foot.x, foot.y), v2(TRANSOM[0]), "transom"),
+    ];
+    // (the walls' net is the starboard one, y ≤ 0: its mirror image the port wall; the two are run
+    // on by different lengths past their ends, and the port wall is cut last, so that no face of
+    // the one lies on a face of the other)
+    let cavity = intersection(&wall(1., 0.75, 1.5)?, &across(inside, 20.)?).map_err(e)?;
+    let cavity = intersection(
+        &cavity,
+        &block(&at([-40., -20., 7.5]), Vec3::new(80., 40., 21.), "below").map_err(e)?,
+    )
+    .map_err(e)?;
+    let cavity = intersection(&cavity, &wall(-1., 0.85, 1.7)?).map_err(e)?;
+    // the deck's floor rounded 1 into the ramp and the ramp 1 into the bow's floor, before the well
+    // is cut (springrep's fillet refuses the edges once they end on the walls' nets): the edges
+    // where they meet run across through the deck's corners between them
+    let deck = across(outline(&DECK), 20.)?;
+    let floor: Vec<_> = deck
+        .edge_ids()
+        .filter(|&k| {
+            let edge = deck.edge(k);
+            DECK[1..3].iter().any(|&([x, z], _)| {
+                [edge.start, edge.end].iter().all(|&v| {
+                    let p = deck.vertex(v).point;
+                    (p.x - x).abs() < 1e-9 && (p.z - z).abs() < 1e-9
+                })
+            })
+        })
+        .collect();
+    let deck = springrep::blend::fillet_edges(&deck, &floor, 1., "round").map_err(e)?;
+    let cavity = intersection(&cavity, &deck).map_err(e)?;
+    // the creases where the walls meet at the stem, and the transom's inside at its corners,
+    // rounded 0.6 as the reference's are
+    fillet(
+        &cavity,
+        &[
+            ("starboard.face", "port.face"),
+            ("starboard.face", "across.transom"),
+            ("port.face", "across.transom"),
+        ],
+        0.6,
+        "crease",
+    )
+    .map_err(e)
 }
 
 /// The wheelhouse's planes, each a·x + b·y + c·z ≤ d on the solid's side: its back, front, floor,
@@ -922,114 +1129,6 @@ fn name_plate() -> Result<Brep, String> {
     difference_all(&across(section, 7.)?, &cuts.iter().collect::<Vec<_>>()).map_err(e)
 }
 
-/// The rounds under the eaves, as the reference has them along each of the four straight eaves:
-/// the round of 0.75 where the wall meets the roof's underside (the cylinder tangent to both), and
-/// the roof's rim rounded 0.4 into it (the cylinder tangent to the eave's face and to the round of
-/// 0.75, 1.15 off its axis), which leaves no flat underside between them. The rounds of 0.75 turn
-/// round the house's rounded corners; the rims keep the roof's own rounds round its corners.
-// Workaround: springrep's fillet refuses the round of 0.75 ("a blend 0.8042772443683073 wide does
-// not fit on face roof.start"): the underside reaches no more than 1.0 past the walls, 0.4 of it
-// taken by the rim's round, and the reference rolls the rim on the round of 0.75 instead.
-fn eaves() -> Result<Vec<Brep>, String> {
-    let (r, n, under) = (0.75, Vec3::new(-S55, 0., C55), 35.7974);
-    let walls = [0, 1, 3, 4].map(|k| {
-        (
-            Vec3::new(HOUSE[k][0], HOUSE[k][1], HOUSE[k][2]),
-            HOUSE[k][3],
-        )
-    });
-    // each wall's eave: its straight run in the roof's outline
-    let runs = [(7, 0), (3, 4), (5, 6), (1, 2)];
-    let (x, origin) = (Vec3::new(C55, 0., S55), n * under);
-    let at = |k: usize| origin + x * EAVES[k].0[0] + Vec3::new(0., EAVES[k].0[1], 0.);
-    // the point where three planes a·p = d meet
-    let meet = |[(a, p), (b, q), (c, s)]: [(Vec3, f64); 3]| {
-        (b.cross(c) * p + c.cross(a) * q + a.cross(b) * s) * (1. / a.dot(b.cross(c)))
-    };
-    let plane = |m: Vec3, d: f64| [m.x, m.y, m.z, d];
-    let mut pieces = Vec::new();
-    // round each of the house's rounded corners (0.5), the round of 0.75 turned about the corner:
-    // a torus about the underside's normal, its ring of centres 1.25 out from the corner's axis
-    // where it meets their plane (the corner's axis leans 6° and 9.5° from that normal, so the
-    // ring is 0.02 nearer the corner on its far side than the reference's); and each wall's round
-    // kept to the wall, up to the plane through the corner's axis square to the wall
-    let mut ends: Vec<Vec<[f64; 4]>> = vec![Vec::new(); 4];
-    for (a, b) in [(0, 2), (0, 3), (1, 2), (1, 3)] {
-        let ((wa, da), (wb, db)) = (walls[a], walls[b]);
-        let centre = meet([(wa, da - 0.5), (wb, db - 0.5), (n, under - r)]);
-        let k = wa.cross(wb).unit_or_zero();
-        let beyond = |w: Vec3, other: Vec3| {
-            let t = k.cross(w);
-            let t = if t.dot(other) > 0. { t } else { t * -1. };
-            plane(t * -1., -t.dot(centre))
-        };
-        let (sa, sb) = (beyond(wa, wb), beyond(wb, wa));
-        ends[a].push(sa.map(|c| -c));
-        ends[b].push(sb.map(|c| -c));
-        let sector = convex(&[sa, sb, plane(n, under + 0.45), plane(n * -1., r - under)])?;
-        let frame = Frame::from_axis(centre, n).map_err(e)?;
-        let disc = cylinder(&frame, 1.25, 1.5, "corner").map_err(e)?;
-        let tube = springrep::primitive::torus(&frame, 1.25, r, "corner").map_err(e)?;
-        let piece = intersection(&sector, &disc).map_err(e)?;
-        pieces.push(difference(&piece, &tube).map_err(e)?);
-    }
-    for (k, (&(w, d), &(i, j))) in walls.iter().zip(&runs).enumerate() {
-        let along = w.cross(n).unit_or_zero();
-        let axis = meet([(w, d + r), (n, under - r), (along, 0.)]);
-        let corner = meet([(w, d), (n, under), (along, 0.)]);
-        // the eave's face, its outward normal m; the rim's axis 0.4 inside it, 1.15 from the round's
-        let (p, q) = (at(i), at(j));
-        let m = along.cross(n).unit_or_zero();
-        let m = if m.dot(p - origin - x * 6.) > 0. {
-            m
-        } else {
-            m * -1.
-        };
-        let shift = m.dot(p) - 0.4 - m.dot(axis);
-        let up = along.cross(m);
-        let up = if up.dot(n) > 0. { up } else { up * -1. };
-        let rim = axis + m * shift + up * (1.15f64.powi(2) - shift * shift).sqrt();
-        // the side of a plane through the round's axis on which `towards` lies
-        let side = |normal: Vec3, towards: Vec3| {
-            let normal = if normal.dot(towards - axis) > 0. {
-                normal * -1.
-            } else {
-                normal
-            };
-            plane(normal, normal.dot(axis))
-        };
-        let centres = along.cross(rim - axis);
-        // the round: outside the wall, under the roof, above its axis, on the wall's side of the
-        // plane through both axes, where this wall is the nearest
-        let mut round = vec![plane(w * -1., 0.1 - d), plane(n, under + 0.45)];
-        round.extend([side(n - w * n.dot(w), corner), side(centres, corner)]);
-        round.extend(ends[k].iter().copied());
-        let bar = |c: Vec3, r: f64| rod((c - along * 30.).to_array(), along.to_array(), r, 60.);
-        pieces.push(difference(&convex(&round)?, &bar(axis, r)?).map_err(e)?);
-        // the rim: beyond that plane, within the eave's face and the straight run, up into the roof;
-        // its cylinder below its axis
-        let (a0, a1) = (
-            along.dot(p).min(along.dot(q)),
-            along.dot(p).max(along.dot(q)),
-        );
-        let mut rimmed = vec![
-            side(centres, corner).map(|c| -c),
-            plane(m, m.dot(p)),
-            plane(m * -1., 0.8 - m.dot(p)),
-        ];
-        rimmed.extend([
-            plane(along, a1),
-            plane(along * -1., -a0),
-            plane(n, under + 0.45),
-        ]);
-        let mut above = rimmed.clone();
-        above.push(plane(n * -1., -n.dot(rim)));
-        pieces.push(convex(&above)?);
-        pieces.push(intersection(&convex(&rimmed)?, &bar(rim, 0.4)?).map_err(e)?);
-    }
-    Ok(pieces)
-}
-
 /// The chimney, turned about its axis x = −4, y = 0 from its meridian (r, z): a cone widening 2°
 /// upward from r 2.75 at z 37; its cap, a cylinder of r 3.5 up to its top at z 48, both rims
 /// rounded 0.3; and the cone rounded 0.3 into the cap's underside, which the two rounds leave none
@@ -1070,7 +1169,7 @@ fn chimney() -> Result<Brep, String> {
 
 /// The solid under a bicubic net `face`, down along `t` to the plane square to it through `base`:
 /// the net, a wall ruled along `t` from each of its edges, and the flat face they bound there.
-fn under_net(face: &NurbsSurface, t: Vec3, base: Vec3) -> Result<Brep, String> {
+fn under_net(face: &NurbsSurface, t: Vec3, base: Vec3, feature: &str) -> Result<Brep, String> {
     let ((u0, u1), (v0, v1)) = face.domain();
     let mut pieces = vec![Piece::whole(face.clone(), "face").map_err(e)?];
     let mut floor = Vec::new();
@@ -1097,7 +1196,7 @@ fn under_net(face: &NurbsSurface, t: Vec3, base: Vec3) -> Result<Brep, String> {
         ));
     }
     pieces.push(Piece::planar(vec![floor], "floor").map_err(e)?);
-    sew(&pieces, 0., "under").map_err(e)
+    sew(&pieces, 0., feature).map_err(e)
 }
 
 /// The rings round the hawse pipes: each its rim run along its wall's ruling, from inside the hull
@@ -1117,7 +1216,7 @@ fn hawse_rings() -> Result<Vec<Brep>, String> {
         .map_err(e)?;
         let t = mirror(RING_RULING);
         let base = mirror(RING_RIM.0[0]) + t * 1.5;
-        let under = under_net(&face, t, base)?;
+        let under = under_net(&face, t, base, "under")?;
         let plane = Frame::from_axis(base, t * -1.).map_err(e)?;
         let piece = |poles: &[[f64; 3]], knots: &[f64]| -> Result<NamedSegment, String> {
             let ctrl = poles.iter().map(|&p| {
@@ -1202,15 +1301,23 @@ fn rounded(
 }
 
 pub fn build() -> Result<Brep, String> {
-    // the hull under the band, and the band: its outline in plan stood upright between the sheer
-    // and its underside
+    // the hull under the band, and the band: between the sheer and its underside, within its
+    // outline in plan aft stood upright and its outline at the bow stood square to the bow's plane
     let mut below = UNDER.to_vec();
     below.extend([([-40., -1.], None), ([40., -1.], None)]);
     let mut slab = SHEER.to_vec();
     slab.extend(UNDER);
+    let mut side = outline(&slab);
+    // (the fourth piece, between the round's ends, is the round)
+    side[3] = cubic(
+        &SHEER_ROUND,
+        &[0., 0., 0., 0., 0.5, 0.5, 1., 1., 1., 1.],
+        false,
+        false,
+        "round",
+    )?;
     // the plan's port side runs the arcs the other way: each arc's centre goes with its far corner
     let mut plan: Vec<Corner> = PLAN.to_vec();
-    plan.push((STEM, None));
     plan.extend(PLAN.iter().enumerate().rev().map(|(k, &([x, y], _))| {
         (
             [x, -y],
@@ -1226,30 +1333,17 @@ pub fn build() -> Result<Brep, String> {
         "plan",
     )
     .map_err(e)?;
-    let band = intersection(&across(outline(&slab), 20.)?, &plan).map_err(e)?;
+    let [nx, nz] = BOW_N;
+    let square = frame([5. * nx, 0., 5. * nz], [nx, 0., nz], [nz, 0., -nx])?;
+    let bow = extrude(&Profile::outline(bow_outline()?), &square, 20., "plan").map_err(e)?;
+    let band =
+        intersection(&across(side, 20.)?, &intersection(&plan, &bow).map_err(e)?).map_err(e)?;
     let boat = union(
         &intersection(&hull()?, &across(outline(&below), 20.)?).map_err(e)?,
         &band,
     )
     .map_err(e)?;
-    let well = well()?;
-    let boat = difference(&boat, &well).map_err(e)?;
-    // the well's floor rounded 1 into the ramp, up to the walls: the corner between them less the
-    // cylinder tangent to both, across the well
-    // Workaround: springrep's fillet_edges refuses it ("unsupported: a blend whose edge ends where
-    // more than one other face, or a face other than a plane, cylinder or cone, meets it"): the
-    // edge ends on the well's walls, B-spline nets.
-    let (axis, onto) = ([5.4821, 9.5], [6.29894, 8.92300]);
-    let corner = [
-        [axis[0], 8.4],
-        [6.05, 8.4],
-        [onto[0] + 0.08, onto[1] - 0.06],
-        axis,
-    ];
-    let corner = across(outline(&corner.map(|p| (p, None))), 20.)?;
-    let bar = rod([axis[0], -20., axis[1]], [0., 1., 0.], 1., 40.)?;
-    let round = difference(&intersection(&corner, &well).map_err(e)?, &bar).map_err(e)?;
-    let boat = union(&boat, &round).map_err(e)?;
+    let boat = difference(&boat, &well()?).map_err(e)?;
     // the wheelhouse: its walls, less its room and the room's upper part over the console
     let room = |front: f64, floor: f64| {
         let mut planes = ROOM.to_vec();
@@ -1268,20 +1362,22 @@ pub fn build() -> Result<Brep, String> {
         .collect();
     let house = springrep::blend::fillet_edges(&house, &upright, 0.5, "corner").map_err(e)?;
     let rooms = [room(5.8069, 8.5)?, room(8.2992, 20.5)?];
-    // the roof: a slab 3 thick leaning 5.5°, its corners rounded 1.4 and its rims 0.4
+    // the roof: a slab 3 thick leaning 5.5°, its corners rounded 1.4 and its upper rims 0.4
     let roof_plane = frame(
         scale([-S55, 0., C55], 35.7974),
         [-S55, 0., C55],
         [C55, 0., S55],
     )?;
     let roof = extrude(&Profile::outline(outline(&EAVES)), &roof_plane, 3., "roof").map_err(e)?;
-    let rims = [
-        ("roof.start", "roof.side"),
-        ("roof.start", "roof.round"),
-        ("roof.end", "roof.side"),
-        ("roof.end", "roof.round"),
-    ];
+    let rims = [("roof.end", "roof.side"), ("roof.end", "roof.round")];
     let roof = fillet(&roof, &rims, 0.4, "rim").map_err(e)?;
+    // under the eaves, as the reference has them: the walls rounded 0.75 into the roof's
+    // underside, the round turning round the house's rounded corners; then the roof's lower rims
+    // rounded 0.4, rolled on over those rounds, which leave no flat underside between them
+    let house = union(&house, &roof).map_err(e)?;
+    let house = fillet(&house, &[("roof.start", "half.start")], 0.75, "eave").map_err(e)?;
+    let rims = [("roof.start", "roof.side"), ("roof.start", "roof.round")];
+    let house = fillet(&house, &rims, 0.4, "rim").map_err(e)?;
     // the cargo box: its walls leaning 5° up to z = 13.77 and upright above, its back corners
     // rounded 1.285
     let cargo_at = |z: f64, w: f64, b: f64| {
@@ -1304,8 +1400,14 @@ pub fn build() -> Result<Brep, String> {
     let cargo = loft(&box_sections, true, "cargo").map_err(e)?;
     // the rod holder, leaning back 16.3°, its top rim rounded 0.1, its bore 1 wide of 1.75
     let lean = [-0.28046, 0., 0.95987];
-    let rod_holder = rod([-27.1342, 0., 12.4748], scale(lean, -1.), 1.75, 8.)?;
-    let rod_holder = fillet(&rod_holder, &[("rod.start", "rod.side")], 0.1, "rim").map_err(e)?;
+    let axis = Frame::from_axis(
+        Vec3::new(-27.1342, 0., 12.4748),
+        Vec3::from_array(scale(lean, -1.)),
+    )
+    .map_err(e)?;
+    let rod_holder = cylinder(&axis, 1.75, 8., "holder").map_err(e)?;
+    let rod_holder =
+        fillet(&rod_holder, &[("holder.start", "holder.side")], 0.1, "rim").map_err(e)?;
     let up = [0., 0., 1.];
     let chimney = chimney()?;
     let plate = name_plate()?;
@@ -1317,8 +1419,7 @@ pub fn build() -> Result<Brep, String> {
         6.,
         0.5,
     )?;
-    let mut stack = vec![boat, house, roof, cargo, rod_holder, chimney, ring, plate];
-    stack.extend(eaves()?);
+    let mut stack = vec![boat, house, cargo, rod_holder, chimney, ring, plate];
     for s in [1., -1.] {
         // a door's frame: 1.5 round the doorway, 0.3 proud of the wall
         let frame = DOOR_FRAME.map(|[a, b, c, d]| [a, s * b, c, d]);
@@ -1338,6 +1439,9 @@ pub fn build() -> Result<Brep, String> {
         0.5992,
     )?);
     let boat = union_all(&stack.iter().collect::<Vec<_>>()).map_err(e)?;
+    // the rod holder's foot rounded 0.2 into the floor (springrep's fillet refuses it where the
+    // holder meets the transom's inside and the gunwale's top)
+    let boat = fillet(&boat, &[("holder.side", "across.side")], 0.2, "foot").map_err(e)?;
     // (the rooms after the roof: the house's ceiling is flat under its sloping roof)
     let boat = difference_all(&boat, &rooms.iter().collect::<Vec<_>>()).map_err(e)?;
     // the wheel on the console, square to the front wall: a disk 1.5 thick, its face sunk 0.5

@@ -367,15 +367,8 @@ const WALLS: [&str; 8] = [
 ];
 
 /// The tub from `z0` up to `z1` whose outline on z = 0 is `pts`, its walls drafted 2° about it,
-/// its upright corners and its bottom's rim rounded R25. (The pocket is one, from its floor up.)
-///
-/// Workaround: springrep refuses the two concave corners (`pts[3]` and its mirror image) rounded
-/// with the rest in one operation ("a rolling-ball fillet on edges that do not run on from one to
-/// the next"), and the rim rolled on after all the corners are rounded, where the ball meets the
-/// convex corners' rounds, as wide as itself ("a rolling-ball fillet whose sections do not fit
-/// within the tolerance"). So the convex corners and the rim are rounded at once, closing in
-/// spheres; a second tub has its concave corners rounded and then the rim along them, as the
-/// reference has it, and that is taken about each concave corner.
+/// its upright corners and its bottom's rim rounded R25, all at once. (The pocket is one, from its
+/// floor up.)
 fn tub(pts: &[Vec2], z0: f64, z1: f64, f: &str) -> Result<Brep, String> {
     let walls: Vec<String> = WALLS.iter().map(|s| format!("{f}.{s}")).collect();
     let w: Vec<&str> = walls.iter().map(String::as_str).collect();
@@ -388,42 +381,10 @@ fn tub(pts: &[Vec2], z0: f64, z1: f64, f: &str) -> Result<Brep, String> {
     .map_err(e)?;
     let prism = draft_down(&prism, &w, 0., 2.)?;
     let bottom = format!("{f}.start");
-    let mut edges = vec![
-        (w[0], w[1]),
-        (w[1], w[2]),
-        (w[3], w[4]),
-        (w[4], w[5]),
-        (w[6], w[7]),
-        (w[7], w[0]),
-    ];
+    let mut edges: Vec<(&str, &str)> = (0..w.len()).map(|i| (w[i], w[(i + 1) % w.len()])).collect();
     edges.extend(w.iter().map(|&s| (bottom.as_str(), s)));
-    let whole = fillet(&prism, &edges, 25., &format!("{f}_round"))
-        .map_err(|x| format!("{f}'s rounds: {}", e(x)))?;
-    let mut local = prism;
-    for (i, (a, b)) in [(w[2], w[3]), (w[6], w[5])].into_iter().enumerate() {
-        let corner = format!("{f}_inner{i}");
-        local = fillet(&local, &[(a, b)], 25., &corner)
-            .map_err(|x| format!("{f}'s inner corner: {}", e(x)))?;
-        let round = format!("{corner}.round_0");
-        let rim = [
-            (bottom.as_str(), a),
-            (bottom.as_str(), round.as_str()),
-            (bottom.as_str(), b),
-        ];
-        local = fillet(&local, &rim, 25., &format!("{f}_inner_rim{i}"))
-            .map_err(|x| format!("{f}'s rim by its inner corner: {}", e(x)))?;
-    }
-    let c = pts[3];
-    let windows: Vec<([f64; 3], [f64; 3])> = [1., -1.]
-        .iter()
-        .map(|sx| {
-            (
-                [sx * c.x - 35., c.y - 60., z0 - 50.],
-                [70., 120., z1 - z0 + 100.],
-            )
-        })
-        .collect();
-    patched(whole, &local, &windows)
+    fillet(&prism, &edges, 25., &format!("{f}_round"))
+        .map_err(|x| format!("{f}'s rounds: {}", e(x)))
 }
 
 /// An ear's outline on its top, z = 40, anticlockwise, each side named: for the side ears
@@ -469,10 +430,13 @@ fn ear_outline(notch: bool, sx: f64) -> (Vec<Vec2>, Vec<&'static str>) {
 /// top, and cut underneath by its floor, the plane through its end 40 down, rising 5° outward;
 /// its upright corners and its floor's rim rounded R10.
 ///
-/// Workaround: as the tub's, springrep refuses the notch's concave corners rounded with the rest,
-/// and its bottom's rim rounded with the convex corners ("fillets that cross past the corner at
-/// (300.627, 142.502, -43.445), beside an end or a corner that is cut and not sewn"). So the
-/// notch's corners and then its rim are rounded on a second ear, taken about the notch.
+/// Workaround: springrep rounds a side ear's corners and rim at once, the notch's concave
+/// corners among them, but the ball then rolls the whole rim, and the ear's root on the wall is
+/// refused across that round ("a rolling-ball fillet whose ball leaves the edge"); the notch's
+/// rim rolled on after the rest is rounded is refused where it meets the convex corners' rounds
+/// ("a rolling-ball fillet whose faces become tangent where its chain ends"). So the convex
+/// corners and the rim but along the notch's bottom are rounded at once, closing in spheres, and
+/// an ear with all of it rounded at once is taken about the notch.
 fn ear(notch: bool, sx: f64, f: &str) -> Result<Brep, String> {
     let (pts, names) = ear_outline(notch, sx);
     let solid = extrude(
@@ -508,54 +472,30 @@ fn ear(notch: bool, sx: f64, f: &str) -> Result<Brep, String> {
     .map_err(e)?;
     let solid = difference(&solid, &cut).map_err(e)?;
     let bottom = format!("{floor}.start");
-    let corners: &[(&str, &str)] = if notch {
-        &[
-            ("side_a", "end_a"),
-            ("end_a", "notch_a"),
-            ("notch_b", "end_b"),
-            ("end_b", "side_b"),
-        ]
-    } else {
-        &[("side_a", "tip"), ("tip", "side_b")]
-    };
-    let mut edges: Vec<(String, String)> = corners.iter().map(|(a, b)| (n(a), n(b))).collect();
-    let notch_bottom = n("notch");
-    edges.extend(
-        sides
-            .iter()
-            .filter(|&&s| s != notch_bottom)
-            .map(|s| (bottom.clone(), s.to_string())),
-    );
+    // the upright corners from side to side and the floor's rim; those on the notch's bottom
+    // left to the second ear
+    let mut edges: Vec<(String, String)> = sides
+        .windows(2)
+        .map(|s| (s[0].to_string(), s[1].to_string()))
+        .collect();
+    edges.extend(sides.iter().map(|s| (bottom.clone(), s.to_string())));
     let pairs: Vec<(&str, &str)> = edges
         .iter()
         .map(|(a, b)| (a.as_str(), b.as_str()))
         .collect();
-    let whole = fillet(&solid, &pairs, 10., &format!("{f}_round"))
+    let notch_bottom = n("notch");
+    let outside: Vec<(&str, &str)> = pairs
+        .iter()
+        .copied()
+        .filter(|&(a, b)| a != notch_bottom && b != notch_bottom)
+        .collect();
+    let whole = fillet(&solid, &outside, 10., &format!("{f}_round"))
         .map_err(|x| format!("{f}'s rounds: {}", e(x)))?;
     if !notch {
         return Ok(whole);
     }
-    let inner = format!("{f}_inner");
-    let pairs = [(n("notch_a"), n("notch")), (n("notch"), n("notch_b"))];
-    let pairs: Vec<(&str, &str)> = pairs
-        .iter()
-        .map(|(a, b)| (a.as_str(), b.as_str()))
-        .collect();
-    let local = fillet(&solid, &pairs, 10., &inner)
-        .map_err(|x| format!("{f}'s notch corners: {}", e(x)))?;
-    let chain = [
-        n("notch_a"),
-        format!("{inner}.round_0"),
-        n("notch"),
-        format!("{inner}.round_1"),
-        n("notch_b"),
-    ];
-    let rim: Vec<(&str, &str)> = chain
-        .iter()
-        .map(|s| (bottom.as_str(), s.as_str()))
-        .collect();
-    let local = fillet(&local, &rim, 10., &format!("{f}_inner_rim"))
-        .map_err(|x| format!("{f}'s notch rim: {}", e(x)))?;
+    let local = fillet(&solid, &pairs, 10., &format!("{f}_notch"))
+        .map_err(|x| format!("{f}'s rounds by its notch: {}", e(x)))?;
     let x0 = if sx > 0. { 288. } else { -322. };
     patched(whole, &local, &[([x0, 110., -80.], [34., 180., 130.])])
 }

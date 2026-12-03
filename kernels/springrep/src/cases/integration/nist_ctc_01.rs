@@ -50,8 +50,8 @@ fn outline(pieces: &[(Piece, &str)], sx: f64, sy: f64) -> Profile {
     Profile::outline(segs)
 }
 
-/// The plate's outline, anticlockwise from the left end's outer side, the notches in place and
-/// the R25 waists filled square (cut later; see the workaround in `build`).
+/// The plate's outline, anticlockwise from the left end's outer side, the notches and the R25
+/// waists in place.
 fn plate_outline() -> Profile {
     use Piece::{Arc, Line};
     let mut o: Vec<(Piece, &str)> = vec![
@@ -66,8 +66,10 @@ fn plate_outline() -> Profile {
             "rim",
         ),
         (Line(p(-250., -175.), p(-250., -150.)), "inner"),
-        (Line(p(-250., -150.), p(-225., -150.)), "waist"),
-        (Line(p(-225., -150.), p(-225., -125.)), "waist"),
+        (
+            Arc(p(-225., -150.), p(-250., -150.), p(-225., -125.), false),
+            "waist",
+        ),
     ];
     // the front, y = −125, with a V-notch about x = ∓110: flanks at 60° to the edge, tangent to
     // the R10 tip about (x, −95) 35 in
@@ -88,8 +90,10 @@ fn plate_outline() -> Profile {
     }
     o.push((Line(p(x0, -125.), p(225., -125.)), "front"));
     o.extend([
-        (Line(p(225., -125.), p(225., -150.)), "waist"),
-        (Line(p(225., -150.), p(250., -150.)), "waist"),
+        (
+            Arc(p(225., -150.), p(225., -125.), p(250., -150.), false),
+            "waist",
+        ),
         (Line(p(250., -150.), p(250., -175.)), "inner"),
         (
             Arc(p(300., -175.), p(250., -175.), p(300., -225.), true),
@@ -108,8 +112,10 @@ fn plate_outline() -> Profile {
             "rim",
         ),
         (Line(p(250., 175.), p(250., 150.)), "inner"),
-        (Line(p(250., 150.), p(225., 150.)), "waist"),
-        (Line(p(225., 150.), p(225., 125.)), "waist"),
+        (
+            Arc(p(225., 150.), p(250., 150.), p(225., 125.), false),
+            "waist",
+        ),
     ]);
     // the back, y = 125, with a slot notch about x = ±150: 85 wide, its walls 15 deep, then R10
     // corners down to the floor 25 in
@@ -134,8 +140,10 @@ fn plate_outline() -> Profile {
     }
     o.extend([
         (Line(p(x0, 125.), p(-225., 125.)), "back"),
-        (Line(p(-225., 125.), p(-225., 150.)), "waist"),
-        (Line(p(-225., 150.), p(-250., 150.)), "waist"),
+        (
+            Arc(p(-225., 150.), p(-225., 125.), p(-250., 150.), false),
+            "waist",
+        ),
         (Line(p(-250., 150.), p(-250., 175.)), "inner"),
         (
             Arc(p(-300., 175.), p(-250., 175.), p(-300., 225.), true),
@@ -259,14 +267,5 @@ pub fn build() -> Result<Brep, String> {
         exact: true,
     });
     body = fillet_named(&body, &roots, 10., "lug_root").map_err(e)?;
-    // Workaround: springrep refuses the root fillet along each lug's inner side, whose edge runs
-    // tangentially into the R25 waist's convex edge ("a blend whose edge meets the face it ends on
-    // at a glancing angle"). So the plate is drawn with its waists filled square, the root fillet
-    // ends square on the filled corner's wall, and then each R25 waist wall is cut down through
-    // the plate and the fillet, as the design has it carried down to cut the fillet off.
-    for (sx, sy) in QUADRANTS {
-        let waist = cylinder(&at([sx * 225., sy * 150., -70.]), 25., 80., "waist").map_err(e)?;
-        body = difference(&body, &waist).map_err(e)?;
-    }
     Ok(body)
 }
