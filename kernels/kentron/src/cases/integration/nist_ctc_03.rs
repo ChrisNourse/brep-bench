@@ -26,12 +26,12 @@
 //!   61.214 from the bend, its tip's corners rounded to 12.7, pierced by a hole of diameter 27.051
 //!   and four of diameter 4.7625.
 use crate::bench::{p, v};
+use crate::shared::integration::{drill, plane, prism, slot};
 use crate::Refusal;
 use kentron::boolean;
-use kentron::math::{Direction, Frame, Point, Vector};
-use kentron::primitives::{Cuboid, Cylinder};
-use kentron::sketch::{self, Outcome, Step};
-use kentron::sweep;
+use kentron::math::{Direction, Frame, Vector};
+use kentron::primitives::Cuboid;
+use kentron::sketch::Step;
 use kentron::topology::{Model, Shape};
 
 /// The sheet's thickness.
@@ -39,34 +39,6 @@ const T: f64 = 1.90754;
 /// The bends' inside radius, and outside.
 const INSIDE: f64 = 6.35;
 const OUTSIDE: f64 = INSIDE + T;
-
-/// The solid the pen's closed outline `steps` on `plane` sweeps along `by`.
-fn prism(m: &mut Model, plane: Frame, steps: &[Step], by: Vector) -> kentron::Result<Shape> {
-    let face = sketch::profile(m, plane, steps, Outcome::Face)?;
-    Ok(sweep::extrude(m, face, by)?.shape)
-}
-
-/// The plane at `origin` with u along `u` and v along `v` (its normal u × v).
-fn plane(origin: Point, u: Direction, v: Direction) -> Frame {
-    let normal = Direction::try_from_vector(u.cross(v)).expect("u and v apart");
-    Frame::new(origin, normal, u)
-}
-
-/// A round hole's tool: the cylinder of `radius` about the line through `centre` along `axis`,
-/// reaching `reach` either side of it.
-fn drill(m: &mut Model, centre: Point, axis: Direction, radius: f64, reach: f64) -> kentron::Result<Shape> {
-    let start = centre - Vector::from(axis) * reach;
-    Cylinder::new(radius, 2.0 * reach).with_frame(Frame::from_z(start, axis)).build(m)
-}
-
-/// The obround slot's tool, its ends' centres `(x, y0)` and `(x, y1)`, `radius` round, from
-/// z = `z0` up to `z1`.
-fn slot(m: &mut Model, x: f64, y0: f64, y1: f64, radius: f64, z0: f64, z1: f64) -> kentron::Result<Shape> {
-    use Step::{Arc, Start, To};
-    let steps = [Start(x + radius, y0), To(x + radius, y1), Arc { radius, angle: 180.0 }, To(x - radius, y0),
-        Arc { radius, angle: 180.0 }];
-    prism(m, plane(p(0.0, 0.0, z0), Direction::X, Direction::Y), &steps, v(0.0, 0.0, z1 - z0))
-}
 
 /// The channel's section, in the plane x = 0 with u along y and v along z: the front flange's
 /// underside from its edge, round the front foot's bend, up the wall, round the top bend, along
