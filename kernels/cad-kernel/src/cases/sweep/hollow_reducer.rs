@@ -1,5 +1,5 @@
 //! A hollow square tube on y from 0 to 40, outside 24 → 12 across, hole 20 → 8, linear in y.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::topo::Brep;
 use std::sync::Arc;

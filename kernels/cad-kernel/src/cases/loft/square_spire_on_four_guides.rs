@@ -2,7 +2,7 @@
 //! square 18 × 18 at z = 0 to the apex (0, 0, 24): their corners on the cubic Bézier ridge
 //! (9, 9, 0), (15, 15, 8), (12, 12, 19), (0, 0, 24) and its mirror images in the xz plane, the yz
 //! plane and both; a flat floor.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::nurbs::BSpline;
 use cad_kernel::topo::Brep;

@@ -1,5 +1,5 @@
 //! A hollow square duct round the quarter arc of radius 30 about z, half-width 9 → 6, wall 2.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::topo::Brep;
 use std::f64::consts::FRAC_PI_2;

@@ -1,6 +1,6 @@
 //! A bar of square section 20 × 20 along the planar cubic Bézier curve (0, 0, 0), (16, 12, 0),
 //! (18, 26, 0), (12, 34, 0) in the xy plane, two sides horizontal; flat ends.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::nurbs::BSpline;
 use cad_kernel::topo::Brep;

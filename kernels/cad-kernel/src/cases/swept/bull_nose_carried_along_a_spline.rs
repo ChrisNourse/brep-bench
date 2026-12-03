@@ -8,11 +8,11 @@
 //! motion the kernel reads by evaluating it (`Trajectory::General`, its K2 road), the frame read
 //! off the kernel's own B-spline.
 use crate::sketch::block;
-use cad_kernel::boolean::{combined, Op};
+use cad_kernel::{combined, Op};
 use cad_kernel::build::{revolve, Profile, ProfileEdge};
 use cad_kernel::geom::{tolerance, Frame, V};
 use cad_kernel::nurbs::BSpline;
-use cad_kernel::swept::sweep;
+use cad_kernel::sweeps::sweep;
 use cad_kernel::topo::Brep;
 use cad_kernel::trajectory::{Motion, Path, Stretch, Trajectory};
 use cad_kernel::util::interval::Interval;
@@ -115,7 +115,7 @@ pub fn build() -> Result<Brep, String> {
     let knots = vec![0., 0., 0., 0., 1., 1., 1., 1.];
     let curve = BSpline::new(3, knots, CONTROL.to_vec())?;
     let path = Trajectory::General(Arc::new(Riding(curve)));
-    // the kernel's closed swept solid alone (`swept::sweep`), then cut from the block by the
+    // the kernel's closed swept solid alone (`sweeps::sweep`), then cut from the block by the
     // Boolean: the sheet each instant's contact sweeps, fitted, and the mill where it starts and
     // where it stops
     let size = stock.size().max(tool.size());

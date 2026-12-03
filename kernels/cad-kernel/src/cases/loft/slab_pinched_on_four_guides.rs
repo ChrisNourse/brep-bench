@@ -1,7 +1,7 @@
 //! A slab lofted through rectangles centred on the z axis, sides along x and y, from z = 0 to 24:
 //! their corners on the cubic Bézier guide (12, 3.2, 0), (18, −2.8, 8), (15, 0.2, 19),
 //! (3, 12.2, 24) and its mirror images in the xz plane, the yz plane and both; flat ends.
-use cad_kernel::family::{family, Run, Sheet, Stations, Wall, NODES};
+use cad_kernel::{family, Run, Sheet, Stations, Wall, NODES};
 use cad_kernel::geom::V;
 use cad_kernel::nurbs::BSpline;
 use cad_kernel::topo::Brep;
