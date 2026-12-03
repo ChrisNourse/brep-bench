@@ -497,7 +497,8 @@ const RIM_KNOTS: ([f64; 12], [f64; 16]) = (
 );
 const RING_RULING: [f64; 3] = [-0.729913, 0.671219, 0.129198];
 
-/// The roof's outline in its plane (along x and y), its corners rounded to 1.4.
+/// The roof's outline in its plane (along x and y), its corners rounded to 1.4, as measured to six
+/// figures: [`eaves_on`] squares it to the house's walls.
 #[rustfmt::skip]
 const EAVES: [Corner; 8] = [
     ([-5.288448, -7.284383], Some([-3.888448, -7.284383])), ([-3.969252, -8.68205], None),
@@ -511,6 +512,49 @@ const DECK: [Corner; 6] = [([-40., 8.5], None), ([6., 8.5], None), ([10.239, 14.
 /// A corner of an outline, and the centre of the short arc on to the next corner where there is
 /// one (else a line).
 type Corner = ([f64; 2], Option<[f64; 2]>);
+
+/// The roof's outline in `plane`, from [`EAVES`]: its stern corners' centres and its front ones'
+/// along x as measured, its sides run square to the house's side walls ([`HOUSE`]) where they meet
+/// the roof's underside, as the eaves' rounds there run, and every corner rounded exactly 1.4. As
+/// measured, to six figures, the sides lean off the walls by 4.2e-7 and a corner's ends lie up to
+/// 8.3e-7 off its radius, so the rounds under the eaves meet the roof's sides and ends a little
+/// askew, and the roof's lower rims rolled between them are fitted where the reference's are
+/// cylinders.
+fn eaves_on(plane: &Frame) -> Vec<Corner> {
+    let r = 1.4;
+    // Each side, starboard then port: the wall's line along the roof's underside, in the plane.
+    let side = |wall: [f64; 4], sign: f64| -> [Corner; 4] {
+        let n = Vec3::new(wall[0], wall[1], wall[2]);
+        let along = n.cross(plane.z);
+        let (dx, dy) = (along.dot(plane.x), along.dot(plane.y));
+        let (dx, dy) = if dx < 0.0 { (-dx, -dy) } else { (dx, dy) };
+        let stern = EAVES[if sign < 0.0 { 0 } else { 6 }].1.expect("a corner's centre");
+        let front_x = EAVES[2].1.expect("a corner's centre")[0];
+        let front = [front_x, stern[1] + dy / dx * (front_x - stern[0])];
+        // Outward, away from the roof's middle line.
+        let len = dx.hypot(dy);
+        let out = if sign < 0.0 { [dy / len, -dx / len] } else { [-dy / len, dx / len] };
+        let at = |c: [f64; 2]| [c[0] + out[0] * r, c[1] + out[1] * r];
+        if sign < 0.0 {
+            [
+                ([stern[0] - r, stern[1]], Some(stern)),
+                (at(stern), None),
+                (at(front), Some(front)),
+                ([front[0] + r, front[1]], None),
+            ]
+        } else {
+            [
+                ([front[0] + r, front[1]], Some(front)),
+                (at(front), None),
+                (at(stern), Some(stern)),
+                ([stern[0] - r, stern[1]], None),
+            ]
+        }
+    };
+    let mut out = side(HOUSE[4], -1.0).to_vec();
+    out.extend(side(HOUSE[3], 1.0));
+    out
+}
 
 // The gunwale's outlines (`SHEER`, `UNDER`, `PLAN`) are the measured ones made tangent where
 // they are meant to run on smoothly: each arc keeps its radius and each sharp corner its place,
@@ -1408,7 +1452,8 @@ pub fn build() -> Result<Brep, String> {
         [-S55, 0., C55],
         [C55, 0., S55],
     )?;
-    let roof = extrude(&Profile::outline(outline(&EAVES)), &roof_plane, 3., "roof").map_err(e)?;
+    let eaves = eaves_on(&roof_plane);
+    let roof = extrude(&Profile::outline(outline(&eaves)), &roof_plane, 3., "roof").map_err(e)?;
     let rims = [("roof.end", "roof.side"), ("roof.end", "roof.round")];
     let roof = fillet(&roof, &rims, 0.4, "rim").map_err(e)?;
     // under the eaves, as the reference has them: the walls rounded 0.75 into the roof's
