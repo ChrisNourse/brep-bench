@@ -512,16 +512,26 @@ const DECK: [Corner; 6] = [([-40., 8.5], None), ([6., 8.5], None), ([10.239, 14.
 /// one (else a line).
 type Corner = ([f64; 2], Option<[f64; 2]>);
 
+// The gunwale's outlines (`SHEER`, `UNDER`, `PLAN`) are the measured ones made tangent where
+// they are meant to run on smoothly: each arc keeps its radius and each sharp corner its place,
+// the sheer keeps the reference's cubic, and only the arcs' centres and the points where pieces
+// meet are moved, by 0.3 µm at most. As measured, those junctions turned by up to 4.1e-6 rad,
+// and a round rolled along an edge over one is refused, its ball's contact jumping there by
+// more than the tolerance. Each corner below is where two pieces meet, on both.
+
 /// The gunwale's band, 1.7 deep, seen from the side (x, z): its top, the sheer, an arc of radius
 /// 103.08 aft, one of 2 into the ramp, the ramp, the reference's cubic (`SHEER_ROUND`) into the
 /// bow's plane and that plane; its underside, arcs of 104.78 and 3 about centres near those, the
 /// ramp, an arc of 1.5 and the bow's plane 1.7 lower.
 #[rustfmt::skip]
 const SHEER: [Corner; 6] = [
-    ([-40., 12.04058], Some([-23.08122, 113.7248])),
-    ([4.16021, 14.30734], Some([3.63167, 16.23624])),
-    ([5.26512, 15.08219], None), ([9.163765804, 20.600322148], None),
-    ([10.222800833, 21.362003397], None), ([40., 30.29039], None)];
+    ([-40.0, 12.04058], Some([-23.08122, 113.7248])),
+    ([4.160210764015066, 14.307345980968861], Some([3.631671749649764, 16.236246251043433])),
+    ([5.2651225394120855, 15.082188947862674], None),
+    ([9.163765804, 20.600322148], None),
+    ([10.222800833, 21.362003397], None),
+    ([40.0, 30.290385420122554], None),
+];
 /// The sheer's round from the ramp into the bow's plane (x, z), a cubic over the knots 0, ½, 1.
 #[rustfmt::skip]
 const SHEER_ROUND: [[f64; 2]; 6] = [[9.163765804, 20.600322148], [9.293804403, 20.784378565],
@@ -529,19 +539,23 @@ const SHEER_ROUND: [[f64; 2]; 6] = [[9.163765804, 20.600322148], [9.293804403, 2
     [10.222800833, 21.362003397]];
 #[rustfmt::skip]
 const UNDER: [Corner; 6] = [
-    ([40., 28.51561], None), ([11.10759, 19.85252], Some([11.538404141692, 18.415722719741])),
-    ([10.31332, 19.28126], None),
-    ([6.50879, 13.89634], Some([4.05862, 15.62743])),
-    ([4.85847, 12.73634], Some([-23.08122, 113.7248])),
-    ([-40., 10.31759], None)];
+    ([40.0, 28.51561], None),
+    ([11.107594911564961, 19.8525214726819], Some([11.538404141694517, 18.415722719732607])),
+    ([10.313352177476073, 19.28130629987146], None),
+    ([6.50865077512405, 13.896549664968186], Some([4.058539139712934, 15.62772227075395])),
+    ([4.858476202529036, 12.736337427372987], Some([-23.08122, 113.7248])),
+    ([-40.0, 10.31759], None),
+];
 /// The band's outline in plan aft (y ≤ 0, the other side its mirror image), stood upright: the
 /// transom, arcs of 2.12, 320.93 and 41.01 about the centres given, the last run on forward past
 /// the stem (the bow's outline, `BOW`, lies within it there).
 #[rustfmt::skip]
 const PLAN: [Corner; 4] = [
     ([-29.1765, -9.12044], Some([-27.0565, -9.12044])),
-    ([-27.25923, -11.23072], Some([-57.94942, -330.68683])),
-    ([-1.00857, -14.85169], Some([6.26856, 25.51254])), ([36., -2.74102], None)];
+    ([-27.259235223130197, -11.230723968877733], Some([-57.94942042556947, -330.68683442977994])),
+    ([-1.008571846618743, -14.851697464816539], Some([6.268558638427876, 25.51253244773602])),
+    ([36.00005172421711, -2.7410691531124556], None),
+];
 /// The band's outline at the bow, stood square to the bow's plane (along `BOW_N`, in (x, z)) as
 /// the reference has it, drawn in that plane (along the plane, forward and up, and y): an arc of
 /// 79.2 about the centre given, running on aft (y ≤ 0, the other side its mirror image), then the
