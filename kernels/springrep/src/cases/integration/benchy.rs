@@ -13,13 +13,13 @@
 //! its room and the door frames are half-spaces of the reference's planes; the roof a slab with its
 //! corners and rims rounded, the walls filleted into its underside; the cargo box a ruled
 //! loft; the windows, the frames, the wheel, the chimney (a 2° cone), the rod holder (its foot
-//! rounded into the floor), the drain and the hawse pipes are cylinders and rounded rectangles on
-//! the reference's axes; the transom's name plate is its face's cubic run across. The lettering
-//! engraved in the keel is its own cubics; that inside the back wall, polygons within 0.02 of its
-//! outlines. Not built: the rounds round the well's floor (springrep's fillet refuses them along
-//! the walls, and rounds the transom's alone only slowly), along the gunwale's edges and where the
-//! rod holder meets the transom and the gunwale (springrep's fillet refuses them), the corners'
-//! rounds of the walls and the name plate's own lettering.
+//! rounded into the floor, the transom's inside and the gunwale's top), the drain and the hawse
+//! pipes are cylinders and rounded rectangles on the reference's axes; the transom's name plate is
+//! its face's cubic run across. The gunwale's outer top edge is rounded 0.2 all round. The
+//! lettering engraved in the keel is its own cubics; that inside the back wall, polygons within
+//! 0.02 of its outlines. Not built: the rounds round the well's floor, along the gunwale's
+//! underside and its inner top edge (springrep's fillet refuses them), the corners' rounds of the
+//! walls and the name plate's own lettering.
 // (measured numbers, a few of which lie near π or 1/√2 by chance)
 #![allow(clippy::approx_constant)]
 
@@ -623,6 +623,32 @@ fn v2([x, y]: [f64; 2]) -> Vec2 {
 }
 
 /// The prism through y = ±`w` of a closed outline drawn in (x, z).
+/// The gunwale's outer top edges: where a face of its side outline (`across`) that faces up meets
+/// a face of its plan (`plan`).
+fn gunwale_top(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
+    let named = |f: springrep::topo::FaceId, what: &str| {
+        boat.face(f).names.iter().any(|n| n.feature == what)
+    };
+    let up = |f: springrep::topo::FaceId, p: Vec3| {
+        let s = &boat.face(f).surface;
+        let uv = s.project(p);
+        let n = s.normal(uv.x, uv.y);
+        if boat.face(f).reversed { -n.z } else { n.z }
+    };
+    boat.edge_ids()
+        .filter(|&k| {
+            let x = boat.edge(k);
+            let Some(c) = x.curve.as_ref() else { return false };
+            let m = c.eval(0.5 * (x.range.0 + x.range.1));
+            let faces: Vec<springrep::topo::FaceId> =
+                boat.edge_uses(k).iter().map(|&u| boat.coedge_face(u)).collect();
+            faces.len() == 2
+                && faces.iter().any(|&f| named(f, "across") && up(f, m) > 0.3)
+                && faces.iter().any(|&f| named(f, "plan"))
+        })
+        .collect()
+}
+
 fn across(outline: Vec<NamedSegment>, w: f64) -> Result<Brep, String> {
     // looking along −y the sketch's x is the world's x and its y the world's z
     let plane = frame([0., w, 0.], [0., -1., 0.], [1., 0., 0.])?;
@@ -1453,9 +1479,22 @@ pub fn build() -> Result<Brep, String> {
         0.5992,
     )?);
     let boat = union_all(&stack.iter().collect::<Vec<_>>()).map_err(e)?;
-    // the rod holder's foot rounded 0.2 into the floor (springrep's fillet refuses it where the
-    // holder meets the transom's inside and the gunwale's top)
-    let boat = fillet(&boat, &[("holder.side", "across.side")], 0.2, "foot").map_err(e)?;
+    // the rod holder's foot rounded 0.2 into the floor, the transom's inside and the gunwale's
+    // top, which it stands through
+    let boat = fillet(
+        &boat,
+        &[
+            ("holder.side", "across.side"),
+            ("holder.side", "across.transom"),
+            ("holder.side", "across.round"),
+        ],
+        0.2,
+        "foot",
+    )
+    .map_err(e)?;
+    // the gunwale's outer top edge rounded 0.2 all round, where its top meets its sides
+    let top = gunwale_top(&boat);
+    let boat = springrep::blend::fillet_edges(&boat, &top, 0.2, "gunwale").map_err(e)?;
     // (the rooms after the roof: the house's ceiling is flat under its sloping roof)
     let boat = difference_all(&boat, &rooms.iter().collect::<Vec<_>>()).map_err(e)?;
     // the wheel on the console, square to the front wall: a disk 1.5 thick, its face sunk 0.5
