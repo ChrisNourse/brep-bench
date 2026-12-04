@@ -49,5 +49,5 @@ pub fn build() -> Result<Brep, String> {
     let stations = Arc::new(Stations::new(spans, at)?);
     // the outer loop first, then its hole; no edge vanishes at either end
     let loops = [walls(&stations, 0., "outside")?, walls(&stations, WALL, "inside")?];
-    family(&loops, 0., None)
+    Ok(family(&loops, 0., None)?)
 }

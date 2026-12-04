@@ -37,5 +37,5 @@ pub fn build() -> Result<Brep, String> {
     let at = vec![NODES.map(|t| LENGTH / 2. * (1. + t))];
     let stations = Arc::new(Stations::new(vec![[0., LENGTH]], at)?);
     let loops = [walls(&stations, 0., "outside")?, walls(&stations, WALL, "inside")?];
-    family(&loops, 0., None)
+    Ok(family(&loops, 0., None)?)
 }

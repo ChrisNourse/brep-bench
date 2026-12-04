@@ -47,5 +47,5 @@ pub fn build() -> Result<Brep, String> {
         let sheet = Sheet::new(Run::Line, stations.clone(), nodes, false)?;
         Ok(Wall { sheet: Arc::new(sheet), name: "side".into() })
     }).collect::<Result<Vec<_>, String>>()?;
-    family(&[walls], 0., None)
+    Ok(family(&[walls], 0., None)?)
 }

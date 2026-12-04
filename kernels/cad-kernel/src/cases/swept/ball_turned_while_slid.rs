@@ -39,5 +39,5 @@ pub fn build() -> Result<Brep, String> {
         .ok_or("the ball's tube is a screw's meeting itself")?;
     let canal =
         Node::Canal { centre: swept.centre, radius: swept.radius, spine: swept.spine, face };
-    node(&canal, &BTreeMap::new())
+    Ok(node(&canal, &BTreeMap::new())?)
 }

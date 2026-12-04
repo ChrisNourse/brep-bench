@@ -43,7 +43,7 @@ fn mill() -> Result<Brep, String> {
     ];
     let meridian = Profile { origin: FOOT, normal: [0., 1., 0.], loops: vec![edges],
                              names: Vec::new() };
-    revolve(&meridian, FOOT, [0., 0., 1.], TAU)
+    Ok(revolve(&meridian, FOOT, [0., 0., 1.], TAU)?)
 }
 
 /// The constant twist `twist` taken up over the roll from `start` where the piece before it left

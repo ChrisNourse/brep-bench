@@ -20,7 +20,7 @@ pub fn build() -> Result<Brep, String> {
     let ridges = MIRRORS.iter().map(|&[sx, sy]| {
         let poles = RIDGE.iter().map(|p| [sx * p[0], sy * p[1], p[2]]).collect();
         BSpline::new(3, knots.clone(), poles)
-    }).collect::<Result<Vec<_>, String>>()?;
+    }).collect::<Result<Vec<_>, cad_kernel::KernelError>>()?;
     // The loft is a face family over the ridges' common parameter t: the four ridges share their
     // heights (mirror images), so at each t their points are a square's corners at one height.
     // One piece with its six stations at the Gauss–Lobatto nodes: every corner is a cubic in t,
@@ -35,8 +35,8 @@ pub fn build() -> Result<Brep, String> {
         }).collect();
         let sheet = Sheet::new(Run::Line, stations.clone(), nodes, false)?;
         Ok(Wall { sheet: Arc::new(sheet), name: "side".into() })
-    }).collect::<Result<Vec<_>, String>>()?;
+    }).collect::<Result<Vec<_>, cad_kernel::KernelError>>()?;
     // at the top every side has vanished (no longer than a billionth): the section closes to the
     // apex, with no cap
-    family(&[walls], 1e-9, None)
+    Ok(family(&[walls], 1e-9, None)?)
 }

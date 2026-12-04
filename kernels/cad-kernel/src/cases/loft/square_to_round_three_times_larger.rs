@@ -56,5 +56,5 @@ pub fn build() -> Result<Brep, String> {
         walls.push(Wall { sheet: Arc::new(sheet), name: "triangle".into() });
     }
     // an edge no longer than a billionth at an end has vanished there
-    family(&[walls], 1e-9, None)
+    Ok(family(&[walls], 1e-9, None)?)
 }

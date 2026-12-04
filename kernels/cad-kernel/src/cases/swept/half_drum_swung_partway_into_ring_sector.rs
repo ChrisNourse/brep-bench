@@ -16,7 +16,7 @@ const ROLL: [f64; 2] = [-140f64.to_radians(), 30f64.to_radians()];
 /// the half-plane y = 0, x > 0 turned right-handed about z.
 fn sector() -> Result<Brep, String> {
     let section = polygon(&[[8., 0., -1.], [12., 0., -1.], [12., 0., 1.], [8., 0., 1.]]);
-    revolve(&section, [0., 0., 0.], [0., 0., 1.], SECTOR)
+    Ok(revolve(&section, [0., 0., 0.], [0., 0., 1.], SECTOR)?)
 }
 
 pub fn build() -> Result<Brep, String> {

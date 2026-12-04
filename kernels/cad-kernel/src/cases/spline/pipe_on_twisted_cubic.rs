@@ -38,5 +38,5 @@ pub fn build() -> Result<Brep, String> {
         [centre, normal, binormal].concat().into_iter().chain([TAU]).collect()
     }).collect();
     let sheet = Sheet::new(Run::Round, stations.clone(), nodes, true)?;
-    family(&[vec![Wall { sheet: Arc::new(sheet), name: "pipe".into() }]], 0., None)
+    Ok(family(&[vec![Wall { sheet: Arc::new(sheet), name: "pipe".into() }]], 0., None)?)
 }

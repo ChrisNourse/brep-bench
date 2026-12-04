@@ -48,5 +48,5 @@ pub fn build() -> Result<Brep, String> {
         Ok(Wall { sheet: Arc::new(sheet), name: "side".into() })
     }).collect::<Result<Vec<_>, String>>()?;
     // an edge no longer than a billionth at an end has vanished there
-    family(&[walls], 1e-9, None)
+    Ok(family(&[walls], 1e-9, None)?)
 }
