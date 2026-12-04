@@ -40,5 +40,5 @@ pub fn build() -> Result<Brep, String> {
     }).collect::<Result<Vec<_>, String>>()?;
     // the section carried rigidly, as stated: every wall lies exactly on what its foot's side
     // sweeps under the screw
-    family(&[walls], 0., Some(screw))
+    Ok(family(&[walls], 0., Some(screw))?)
 }

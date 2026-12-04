@@ -56,7 +56,7 @@ fn mill() -> Result<Brep, String> {
     ];
     let meridian = Profile { origin: FOOT, normal: [0., 1., 0.], loops: vec![edges],
                              names: Vec::new() };
-    revolve(&meridian, FOOT, [0., 0., 1.], TAU)
+    Ok(revolve(&meridian, FOOT, [0., 0., 1.], TAU)?)
 }
 
 /// The mill carried without turning along the curve: at `t` moved by the curve's point there less
@@ -68,7 +68,7 @@ impl Path for Along {
     fn at(&self, t: f64) -> Result<Motion, KernelError> {
         let (point, rate) = self.0.d1(t);
         Motion::translation(sub(point, CONTROL[0]), rate)
-            .map_err(|e| KernelError::from(format!("the curve's pose at {t}: {e:?}")))
+            .map_err(|e| KernelError::failed(format!("the curve's pose at {t}: {e:?}")))
     }
 
     /// What the motion does over any stretch, enclosed, as the kernel's membership reads its speed

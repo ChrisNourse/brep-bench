@@ -94,7 +94,7 @@ fn rounded_body(p: &Profile, floor: f64) -> Result<Brep, String> {
     let piece = drafted_through(p, ABOVE, -floor, DRAFT.to_radians())?;
     let tol = tolerance(piece.size());
     let edges: Vec<usize> = (0..piece.edges.len()).collect();
-    rounded(&piece, &edges, ROUND, tol)
+    Ok(rounded(&piece, &edges, ROUND, tol)?)
 }
 
 /// The draft of the lugs, the pads, the foot and the recess, in degrees.
@@ -125,7 +125,7 @@ fn lug_solid(outline: &[[f64; 2]], rim: f64) -> Result<Brep, String> {
     let piece = kept(&piece, [rim, 0., LUG_FLOOR], [-s, 0., c], 0.)?;
     let tol = tolerance(piece.size());
     let edges: Vec<usize> = (0..piece.edges.len()).collect();
-    kept(&rounded(&piece, &edges, LUG_ROUND, tol)?, [0., 0., LUG_TOP], [0., 0., -1.], 0.)
+    Ok(kept(&rounded(&piece, &edges, LUG_ROUND, tol)?, [0., 0., LUG_TOP], [0., 0., -1.], 0.)?)
 }
 
 /// A lug: its outline at z = 40, the x at which its floor stands at z = −40, the x it stands back
@@ -321,7 +321,7 @@ fn turned(o: V, a: V, meridian: &[[f64; 2]]) -> Result<Brep, String> {
     let e = if a[2].abs() > 0.9 { [1., 0., 0.] } else { [0., 0., 1.] };
     let pts: Vec<V> =
         meridian.iter().map(|m| add(add(o, scale(a, m[0])), scale(e, m[1]))).collect();
-    revolve(&polygon(&pts), o, a, TAU)
+    Ok(revolve(&polygon(&pts), o, a, TAU)?)
 }
 
 /// A hole drilled `depth` deep at `o` along `a` (into the part) with a drill of radius `r`, its
@@ -387,7 +387,7 @@ fn side_pad() -> Result<Brep, String> {
             weights: Some((0..5).map(|i| if i % 2 == 1 { vec![w, w] } else { vec![1., 1.] })
                 .collect()) }
     }).collect();
-    lofted([x0, yc, zc], [-1., 0., 0.], [0., depth], vec![nets])
+    Ok(lofted([x0, yc, zc], [-1., 0., 0.], [0., depth], vec![nets])?)
 }
 
 /// The bottom pad's outline at z = −360, anticlockwise from above.
@@ -496,7 +496,7 @@ fn recess_corner(centres: &[[f64; 2]], k: usize) -> Result<Brep, String> {
     ];
     let p = Profile { origin: at(0., ceiling), normal: cross(nin, [0., 0., 1.]), loops: vec![edges],
         names: Vec::new() };
-    revolve(&p, axis, [0., 0., 1.], turn)
+    Ok(revolve(&p, axis, [0., 0., 1.], turn)?)
 }
 
 /// The slot through the floor of the recess into the cavity: the rectangle x ±35, y 196 to 376 with

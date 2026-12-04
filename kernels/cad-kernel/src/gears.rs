@@ -23,7 +23,7 @@ pub fn bevel_blank() -> Result<Brep, String> {
     let (ae, ai) = (15. * 5f64.sqrt(), 15. * 5f64.sqrt() - 10.);
     let at = |s: f64, u: f64| add(scale(g, s), scale(d, u));
     let quad = polygon(&[at(ae, -2.), at(ae, 6.), at(ai, 6.), at(ai, -2. * ai / ae)]);
-    revolve(&quad, [0.; 3], [0., 0., 1.], TAU)
+    revolve(&quad, [0.; 3], [0., 0., 1.], TAU).map_err(String::from)
 }
 
 /// The pinion's tooth: the pyramid with apex O over the trapezoid P + u·d + w·y (P = 15√5·g,

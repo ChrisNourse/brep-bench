@@ -44,7 +44,7 @@ fn mill(c: V, a: V, e: V) -> Result<Brep, String> {
     ];
     let meridian = Profile { origin: c, normal: cross(a, e), loops: vec![edges],
                              names: Vec::new() };
-    revolve(&meridian, c, a, TAU)
+    Ok(revolve(&meridian, c, a, TAU)?)
 }
 
 pub fn build() -> Result<Brep, String> {

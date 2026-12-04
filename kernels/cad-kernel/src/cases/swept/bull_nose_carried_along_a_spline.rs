@@ -48,7 +48,7 @@ fn mill(c: V, a: V, e: V) -> Result<Brep, String> {
     ];
     let meridian = Profile { origin: c, normal: cross(a, e), loops: vec![edges],
                              names: Vec::new() };
-    revolve(&meridian, c, a, TAU)
+    Ok(revolve(&meridian, c, a, TAU)?)
 }
 
 /// The frame riding the curve: at `t` its origin the curve's point, its x the unit tangent, its z
@@ -61,7 +61,7 @@ impl Path for Riding {
     fn at(&self, t: f64) -> Result<Motion, KernelError> {
         let (point, rate, acceleration) = self.0.d2(t);
         let speed = norm(rate);
-        if !(speed > 0.) { return Err(format!("the curve stands still at {t}").into()) }
+        if !(speed > 0.) { return Err(KernelError::failed(format!("the curve stands still at {t}"))) }
         let x = scale(rate, 1. / speed);
         let dx = scale(sub(acceleration, scale(x, dot(x, acceleration))), 1. / speed);
         let up = [0., 0., 1.];
