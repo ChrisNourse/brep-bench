@@ -1196,7 +1196,13 @@ fn well() -> Result<Brep, String> {
         })
         .collect();
     let deck = springrep::blend::fillet_edges(&deck, &floor, 1., "round").map_err(e)?;
-    let cavity = intersection(&cavity, &deck).map_err(e)?;
+    let mut cavity = intersection(&cavity, &deck).map_err(e)?;
+    // the hawse pipes' bores cut before the floor is rounded, as the reference's are: where a bore
+    // takes the wall away, the reference's round rides the bore's rim (springrep's rolls as if the
+    // wall ran on, and the bore trims it)
+    for s in [1., -1.] {
+        cavity = union(&cavity, &hawse_bore(s)?).map_err(e)?;
+    }
     // the floor rounded 1 all round where it meets the walls and the transom's inside, its
     // corners still sharp: a piece of the ball where it sits in the deck's valley round, as big
     // as it, and at each corner the two rounds run on into each other's walls, meeting in a crease
@@ -1629,6 +1635,17 @@ fn arched(mut planes: [[f64; 4]; 6], centre: V, along: V, r: f64) -> Result<(Bre
 }
 
 /// The rod of radius `r` from `foot` along `along` for `h`.
+/// The bore of the hawse pipe on side `s` (1 port, −1 starboard): r 2, 12 long, from inside the
+/// well out through the bow.
+fn hawse_bore(s: f64) -> Result<Brep, String> {
+    rod(
+        [20.6648, 1.0843 * s, 21.4209],
+        [0.70711, 0.6984 * s, -0.11062],
+        2.,
+        12.,
+    )
+}
+
 fn rod(foot: V, along: V, r: f64, h: f64) -> Result<Brep, String> {
     let axis = Frame::from_axis(Vec3::from_array(foot), Vec3::from_array(along)).map_err(e)?;
     cylinder(&axis, r, h, "rod").map_err(e)
@@ -1885,12 +1902,8 @@ pub fn build() -> Result<Brep, String> {
             4.5,
         )?;
         cuts.push(union(&jambs, &arch).map_err(e)?);
-        cuts.push(rod(
-            [20.6648, 1.0843 * s, 21.4209],
-            [0.70711, 0.6984 * s, -0.11062],
-            2.,
-            12.,
-        )?);
+        // (again through the ring round it, added after the well is cut)
+        cuts.push(hawse_bore(s)?);
     }
     difference_all(&boat, &cuts.iter().collect::<Vec<_>>()).map_err(e)
 }
