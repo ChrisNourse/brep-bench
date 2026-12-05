@@ -958,16 +958,29 @@ fn lie(s0: &Arc<Surface>, loops: &[Loop]) -> R<(View, f64, Option<f64>)> {
             (None, Some(a)) => Some(*a),
             (None, None) => None,
         };
-        // a surface with one pole and no period along the inner parameter (a cone): a face no
-        // loop of which runs through the pole, and whose loops wind round it no times in all,
-        // does not hold it, and is measured from where it is, as a cylinder's is. From the pole,
-        // a band of a cone that is all but a cylinder, its apex many times the model's size
-        // away, would be the difference of two columns that long: nothing but rounding.
+        // a surface with one pole and no period along the inner parameter (a cone): a face
+        // whose loops wind round it no times in all, and stand clear of the pole, farther
+        // from it than the face is tall, does not hold it, and is measured from where it is, as
+        // a cylinder's is. From the pole, a band of a cone that is all but a cylinder, its apex
+        // many times the model's size away, would be the difference of two columns that long:
+        // nothing but rounding. A face that comes nearer the pole (a sector whose corner is at
+        // the apex only to the file's uncertainty) is measured from it, where H cancels the
+        // noise in the angle's derivative.
         let wound: f64 = loops
             .iter()
             .map(|(_, w)| if transposed { w.1 } else { w.0 })
             .sum();
-        apart = through.is_empty() && sing.len() == 1 && periods[1].is_none() && wound == 0.0;
+        let clear = sing.len() == 1 && {
+            let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+            for q in paths().flat_map(|p| p.points()) {
+                let v = at(q).1;
+                lo = pymin(lo, v);
+                hi = pymax(hi, v);
+            }
+            let gap = pymin((sing[0] - lo).abs(), (sing[0] - hi).abs());
+            lo <= hi && !(lo <= sing[0] && sing[0] <= hi) && gap > hi - lo
+        };
+        apart = clear && periods[1].is_none() && wound == 0.0;
         vref = if apart {
             first.1
         } else {
