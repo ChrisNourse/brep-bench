@@ -896,6 +896,7 @@ fn lie(s0: &Arc<Surface>, loops: &[Loop]) -> R<(View, f64, Option<f64>)> {
         .collect();
     // the inner integral from the pole below the face (H is zero along it), to the pole above
     let vref;
+    let mut apart = false;
     if !bounded && sing.len() > 1 {
         // bounded by points alone (a whole sphere): from one pole to the next
         // (on a closed profile, the half from its start, as it was drawn)
@@ -957,7 +958,24 @@ fn lie(s0: &Arc<Surface>, loops: &[Loop]) -> R<(View, f64, Option<f64>)> {
             (None, Some(a)) => Some(*a),
             (None, None) => None,
         };
-        vref = near.unwrap_or(first.1);
+        // a surface with one pole and no period along the inner parameter (a cone): a face no
+        // loop of which runs through the pole, and whose loops wind round it no times in all,
+        // does not hold it, and is measured from where it is, as a cylinder's is. From the pole,
+        // a band of a cone that is all but a cylinder, its apex many times the model's size
+        // away, would be the difference of two columns that long: nothing but rounding.
+        let wound: f64 = loops
+            .iter()
+            .map(|(_, w)| if transposed { w.1 } else { w.0 })
+            .sum();
+        apart = through.is_empty() && sing.len() == 1 && periods[1].is_none() && wound == 0.0;
+        vref = if apart {
+            first.1
+        } else {
+            near.unwrap_or(first.1)
+        };
+    }
+    if apart {
+        return Ok((s, vref, None));
     }
     let top = if bounded && !below.is_empty() && above.first().is_some_and(|a| *a == vref) {
         // the top: the pole on the face's other side (below it)
