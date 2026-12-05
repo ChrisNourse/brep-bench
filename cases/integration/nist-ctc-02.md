@@ -39,8 +39,11 @@ the centroid, of unit density) are the reference's as the harness reads the file
 Its answer is known only to 4e-6, not the usual 1e-6. The file declares an uncertainty of 0.01 and
 some of its edges stand 0.0096 off their faces, so two careful readings of it disagree: Open
 CASCADE's (by the curves in the faces' parameters) and the harness's (by the edges' curves in space)
-part by 6e-7 in volume and 4e-7 in inertia. The tolerance leaves room for that, so that the
-original is not failed by the file's slack.
+part by 6e-7 in volume and 4e-7 in inertia. The tolerance was set at twice the gap when it was
+1.9e-6 in inertia, before the harness measured the bands of the file's all-but-cylindrical cones
+from where they lie rather than from their far-off apexes, which moved its reading by 2.1e-6. It
+stays at 4e-6 so that neither the original nor a kernel that matched the earlier reading is failed
+by the file's slack.
 
 The likeness reads `nist-ctc-02.stl.gz`: Open CASCADE's mesh of the STEP file to a linear deflection
 of a ten-thousandth of its diagonal (and an angular one of 0.5), closed, its volume within 7.2e-5 of
