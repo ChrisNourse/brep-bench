@@ -16,13 +16,14 @@
 //! foot rounded into the floor, the transom's inside and the gunwale's top), the drain and the
 //! hawse pipes are cylinders and rounded rectangles on the reference's axes; the rings round the
 //! hawse pipes are walled by the reference's own ruled nets; the transom's name plate is its
-//! face's cubic run across. The gunwale's outer top edge is rounded 0.2 all round, and its
-//! underside 0.2 into the hull. The lettering engraved in the keel is its own cubics; that inside
-//! the back wall, polygons within 0.02 of its outlines. Not built: the rounds round the well's
-//! floor, along the gunwale's outer underside edge and its inner top edge (springrep's fillet
-//! refuses them), the corners' rounds of the walls and the name plate's own lettering; and port's
-//! outer top round where the ramp turns into the bow is springrep's, against port's final side,
-//! where the reference's was made against an earlier one and cut by the final side afterwards.
+//! face's cubic run across. The gunwale's outer top edge, its inner top edge and its
+//! outer underside edge are each rounded 0.2 all round, and its underside 0.2 into the hull. The
+//! well's floor is rounded 1 into its walls and the transom's inside, and the walls' creases' 0.6
+//! rounds run on down the creases between the floor's rounds, as the reference's do. The
+//! lettering engraved in the keel is its own cubics; that inside the back wall, polygons within
+//! 0.02 of its outlines; the name plate's, the reference's own outlines. Port's outer top round
+//! where the ramp turns into the bow is springrep's, against port's final side, where the
+//! reference's was made against an earlier one and cut by the final side afterwards.
 // (measured numbers, a few of which lie near π or 1/√2 by chance)
 #![allow(clippy::approx_constant)]
 
@@ -733,6 +734,68 @@ fn v2([x, y]: [f64; 2]) -> Vec2 {
     Vec2::new(x, y)
 }
 
+/// The rod holder's foot: where its side meets the floor, the transom's inside, the gunwale's
+/// inner top round and its top.
+fn holder_foot(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
+    let named = |f: springrep::topo::FaceId, feature: &str, face: Option<&str>| {
+        boat.face(f)
+            .names
+            .iter()
+            .any(|n| n.feature == feature && face.is_none_or(|x| n.face == x))
+    };
+    boat.edge_ids()
+        .filter(|&k| {
+            let faces: Vec<springrep::topo::FaceId> =
+                boat.edge_uses(k).iter().map(|&u| boat.coedge_face(u)).collect();
+            faces.len() == 2
+                && faces.iter().any(|&f| named(f, "holder", Some("side")))
+                && faces.iter().any(|&f| {
+                    named(f, "across", Some("side"))
+                        || named(f, "across", Some("transom"))
+                        || named(f, "across", Some("round"))
+                        || named(f, "inner", None)
+                        || named(f, "floor", None)
+                })
+        })
+        .collect()
+}
+
+/// The gunwale's inner top edges: where the up-facing faces of its outer top edges
+/// ([`gunwale_top`]) meet the well's walls, their creases' rounds and the transom's inside.
+fn inner_top(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
+    use springrep::topo::FaceId;
+    let named = |f: FaceId, feature: &str, face: Option<&str>| {
+        boat.face(f)
+            .names
+            .iter()
+            .any(|n| n.feature == feature && face.is_none_or(|x| n.face == x))
+    };
+    let mut tops: std::collections::BTreeSet<FaceId> = Default::default();
+    for k in gunwale_top(boat) {
+        for &u in boat.edge_uses(k) {
+            let f = boat.coedge_face(u);
+            if named(f, "across", None) {
+                tops.insert(f);
+            }
+        }
+    }
+    let well = |f: FaceId| {
+        named(f, "starboard", None)
+            || named(f, "port", None)
+            || named(f, "crease", None)
+            || named(f, "across", Some("transom"))
+    };
+    boat.edge_ids()
+        .filter(|&k| {
+            let faces: Vec<FaceId> =
+                boat.edge_uses(k).iter().map(|&u| boat.coedge_face(u)).collect();
+            faces.len() == 2
+                && faces.iter().any(|f| tops.contains(f))
+                && faces.iter().any(|&f| well(f))
+        })
+        .collect()
+}
+
 /// The gunwale's outer top edges: where a face of its side outline (`across`) that faces up meets
 /// a face of its plan (`plan`).
 fn gunwale_top(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
@@ -781,6 +844,30 @@ fn gunwale_under(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
             faces.len() == 2
                 && faces.iter().any(|&f| named(f, &["across"]) && up(f, m) < -0.3)
                 && faces.iter().any(|&f| named(f, &["hull", "round"]))
+        })
+        .collect()
+}
+
+/// The gunwale's outer underside edges: where the down-facing faces of its band (`across`) meet
+/// its outer side (`plan`).
+fn gunwale_outer_under(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
+    use springrep::topo::FaceId;
+    let named = |f: FaceId, what: &str| boat.face(f).names.iter().any(|n| n.feature == what);
+    let up = |f: FaceId, p: Vec3| {
+        let s = &boat.face(f).surface;
+        let uv = s.project(p);
+        let n = s.normal(uv.x, uv.y);
+        if boat.face(f).reversed { -n.z } else { n.z }
+    };
+    boat.edge_ids()
+        .filter(|&k| {
+            let x = boat.edge(k);
+            let Some(c) = x.curve.as_ref() else { return false };
+            let m = c.eval(0.5 * (x.range.0 + x.range.1));
+            let fs: Vec<FaceId> = boat.edge_uses(k).iter().map(|&u| boat.coedge_face(u)).collect();
+            fs.len() == 2
+                && fs.iter().any(|&f| named(f, "across") && up(f, m) < -0.3)
+                && fs.iter().any(|&f| named(f, "plan"))
         })
         .collect()
 }
@@ -839,6 +926,33 @@ fn cubic(
             reversed: back,
         },
         name,
+    ))
+}
+
+/// The transom's inside (x, z): its cubic (`TRANSOM`) run on straight along its end's tangent up to
+/// `head`, as one curve smooth to the first derivative where they meet, the run its last span: the
+/// cubic's end knot kept twice, the run's span as long in the parameter as the cubic's speed at its
+/// end takes it. Swept, the transom's inside is one face up to the gunwale's top.
+fn transom_up(head: Vec2) -> Result<NamedSegment, String> {
+    let end = v2(TRANSOM[5]);
+    let n = TRANSOM_V.len();
+    let (ka, ke) = (TRANSOM_V[n - 5], TRANSOM_V[n - 1]);
+    let speed = 3. * (end - v2(TRANSOM[4])).norm() / (ke - ka);
+    let span = (head - end).norm() / speed;
+    let mut ctrl: Vec<Vec3> = TRANSOM[..5].iter().map(|&[x, y]| Vec3::new(x, y, 0.)).collect();
+    for k in 1..=3 {
+        let p = end + (head - end) * (k as f64 / 3.);
+        ctrl.push(Vec3::new(p.x, p.y, 0.));
+    }
+    let mut knots = TRANSOM_V[..n - 2].to_vec();
+    knots.extend([ke + span; 4]);
+    let curve = BSpline::new(3, knots, ctrl).map_err(e)?;
+    Ok(NamedSegment::new(
+        Segment::Spline {
+            curve,
+            reversed: false,
+        },
+        "transom",
     ))
 }
 
@@ -1046,8 +1160,10 @@ fn well() -> Result<Brep, String> {
         run2(TRANSOM[5], TRANSOM[4], 29.5),
     );
     let inside = vec![
-        cubic(&TRANSOM, &TRANSOM_V, false, false, "transom")?,
-        NamedSegment::line(v2(TRANSOM[5]), Vec2::new(head.x, head.y), "transom"),
+        // the cubic and its run on up as one curve, so the transom's inside is one face up to the
+        // gunwale's top and the creases' rounds at its corners are each one face there: a seam
+        // across a crease's round runs round the corner as the gunwale's inner top edge does
+        transom_up(Vec2::new(head.x, head.y))?,
         NamedSegment::line(Vec2::new(head.x, head.y), Vec2::new(40., 29.5), "side"),
         NamedSegment::line(Vec2::new(40., 29.5), Vec2::new(40., 6.5), "side"),
         NamedSegment::line(Vec2::new(40., 6.5), Vec2::new(foot.x, foot.y), "side"),
@@ -1081,19 +1197,67 @@ fn well() -> Result<Brep, String> {
         .collect();
     let deck = springrep::blend::fillet_edges(&deck, &floor, 1., "round").map_err(e)?;
     let cavity = intersection(&cavity, &deck).map_err(e)?;
+    // the floor rounded 1 all round where it meets the walls and the transom's inside, its
+    // corners still sharp: a piece of the ball where it sits in the deck's valley round, as big
+    // as it, and at each corner the two rounds run on into each other's walls, meeting in a crease
+    let rim = floor_rim(&cavity);
+    let well = springrep::blend::fillet_edges(&cavity, &rim, 1., "floor").map_err(e)?;
     // the creases where the walls meet at the stem, and the transom's inside at its corners,
-    // rounded 0.6 as the reference's are
-    fillet(
-        &cavity,
-        &[
-            ("starboard.face", "port.face"),
-            ("starboard.face", "across.transom"),
-            ("port.face", "across.transom"),
-        ],
-        0.6,
-        "crease",
-    )
-    .map_err(e)
+    // rounded 0.6 as the reference's are, on down the creases between the floor's rounds there
+    // until the two become tangent at the floor
+    let creases = corner_creases(&well);
+    let well = springrep::blend::fillet_edges(&well, &creases, 0.6, "crease").map_err(e)?;
+    Ok(well)
+}
+
+/// The well's corner creases once its floor is rounded: where two of its walls, the transom's
+/// inside and the floor's rounds meet at an angle (the walls' corners, and the creases the floor's
+/// rounds make with each other and with the walls at each corner), not where a round meets its
+/// own wall or its own next piece tangentially.
+fn corner_creases(b: &Brep) -> Vec<springrep::topo::EdgeId> {
+    use springrep::topo::FaceId;
+    let side = |f: FaceId| {
+        b.face(f).names.iter().any(|n| {
+            (n.feature == "starboard" || n.feature == "port") && n.face == "face"
+                || (n.feature == "across" && n.face == "transom")
+                || n.feature == "floor"
+        })
+    };
+    b.edge_ids()
+        .filter(|&k| {
+            let fs: Vec<FaceId> = b.edge_uses(k).iter().map(|&u| b.coedge_face(u)).collect();
+            let x = b.edge(k);
+            let Some(c) = &x.curve else { return false };
+            if fs.len() != 2 || !side(fs[0]) || !side(fs[1]) {
+                return false;
+            }
+            let m = c.eval(0.5 * (x.range.0 + x.range.1));
+            let normal = |f: FaceId| {
+                let s = &b.face(f).surface;
+                let uv = s.project(m);
+                s.normal(uv.x, uv.y) * if b.face(f).reversed { -1. } else { 1. }
+            };
+            normal(fs[0]).cross(normal(fs[1])).norm() > 1e-3
+        })
+        .collect()
+}
+
+/// The well's floor's rim: where the deck's faces, `across.side` (its flat and ramp) and its rounds
+/// `round.*`, meet the walls, the creases' rounds and the transom's inside.
+fn floor_rim(b: &Brep) -> Vec<springrep::topo::EdgeId> {
+    let floor = |f: springrep::topo::FaceId| {
+        b.face(f)
+            .names
+            .iter()
+            .any(|n| (n.feature == "across" && n.face == "side") || n.feature == "round")
+    };
+    b.edge_ids()
+        .filter(|&k| {
+            let fs: Vec<springrep::topo::FaceId> =
+                b.edge_uses(k).iter().map(|&u| b.coedge_face(u)).collect();
+            fs.len() == 2 && floor(fs[0]) != floor(fs[1])
+        })
+        .collect()
 }
 
 /// The wheelhouse's planes, each a·x + b·y + c·z ≤ d on the solid's side: its back, front, floor,
@@ -1316,7 +1480,12 @@ fn chimney() -> Result<Brep, String> {
         Vec2::new(2.75, 37.),
         Vec2::new(2f64.to_radians().sin(), 2f64.to_radians().cos()),
     );
-    let (under, rim, top) = ([3.31949250452, 44.712019], [3.2, 45.3], [3.2, 47.7]);
+    let (rim, top) = ([3.2, 45.3], [3.2, 47.7]);
+    // the round under the cap's centre, as measured, set exactly 0.6 (two rounds of 0.3) from
+    // the rim's: else the rim's arc ends off r 3.5 and the cap's wall turns a cone a hair off it
+    let d = Vec2::new(3.31949250452, 44.712019) - v2(rim);
+    let under = v2(rim) + d * (0.6 / d.norm());
+    let under = [under.x, under.y];
     // where the cone meets the round under the cap, and where that round meets the cap's rim
     let onto = foot + rise * (v2(under) - foot).dot(rise);
     let meet = (v2(under) + v2(rim)) * 0.5;
@@ -1538,10 +1707,10 @@ pub fn build() -> Result<Brep, String> {
         &band,
     )
     .map_err(e)?;
-    let boat = difference(&boat, &well()?).map_err(e)?;
-    // the gunwale's underside rounded 0.2 into the hull
+    // the gunwale's underside rounded 0.2 into the hull, then the well cut
     let under = gunwale_under(&boat);
     let boat = springrep::blend::fillet_edges(&boat, &under, 0.2, "under").map_err(e)?;
+    let boat = difference(&boat, &well()?).map_err(e)?;
     // the wheelhouse: its walls, less its room and the room's upper part over the console
     let room = |front: f64, floor: f64| {
         let mut planes = ROOM.to_vec();
@@ -1618,6 +1787,14 @@ pub fn build() -> Result<Brep, String> {
         6.,
         0.5,
     )?;
+    // the gunwale's inner top edge rounded 0.2 all round, where its top meets the well's walls,
+    // creases and transom, before the rod holder stands through it
+    let inner = inner_top(&boat);
+    let boat = springrep::blend::fillet_edges(&boat, &inner, 0.2, "inner").map_err(e)?;
+    // the gunwale's outer underside edge rounded 0.2 all round, where its underside meets its
+    // outer side: past the slight corners where that side turns from upright to the bow's lean
+    let outer = gunwale_outer_under(&boat);
+    let boat = springrep::blend::fillet_edges(&boat, &outer, 0.2, "outer").map_err(e)?;
     let mut stack = vec![boat, house, cargo, rod_holder, chimney, ring, plate];
     for s in [1., -1.] {
         // a door's frame: 1.5 round the doorway, 0.3 proud of the wall
@@ -1640,17 +1817,27 @@ pub fn build() -> Result<Brep, String> {
     let boat = union_all(&stack.iter().collect::<Vec<_>>()).map_err(e)?;
     // the rod holder's foot rounded 0.2 into the floor, the transom's inside and the gunwale's
     // top, which it stands through
-    let boat = fillet(
-        &boat,
-        &[
-            ("holder.side", "across.side"),
-            ("holder.side", "across.transom"),
-            ("holder.side", "across.round"),
-        ],
-        0.2,
-        "foot",
-    )
-    .map_err(e)?;
+    let mut pairs: Vec<(String, String)> = [
+        ("holder.side", "across.side"),
+        ("holder.side", "across.transom"),
+        ("holder.side", "across.round"),
+    ]
+    .iter()
+    .map(|&(a, b)| (a.to_string(), b.to_string()))
+    .collect();
+    for k in holder_foot(&boat) {
+        for &u in boat.edge_uses(k) {
+            for n in &boat.face(boat.coedge_face(u)).names {
+                let name = format!("{}.{}", n.feature, n.face);
+                let round = n.feature == "inner" || n.feature == "floor";
+                if round && !pairs.iter().any(|p| p.1 == name) {
+                    pairs.push(("holder.side".to_string(), name));
+                }
+            }
+        }
+    }
+    let pairs: Vec<(&str, &str)> = pairs.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let boat = fillet(&boat, &pairs, 0.2, "foot").map_err(e)?;
     // the gunwale's outer top edge rounded 0.2 all round, where its top meets its sides
     let top = gunwale_top(&boat);
     let boat = springrep::blend::fillet_edges(&boat, &top, 0.2, "gunwale").map_err(e)?;
