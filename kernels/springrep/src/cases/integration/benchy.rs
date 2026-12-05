@@ -18,8 +18,10 @@
 //! hawse pipes are walled by the reference's own ruled nets; the transom's name plate is its
 //! face's cubic run across. The gunwale's outer top edge, its inner top edge and its
 //! outer underside edge are each rounded 0.2 all round, and its underside 0.2 into the hull. The
-//! well's floor is rounded 1 into its walls and the transom's inside, and the walls' creases' 0.6
-//! rounds run on down the creases between the floor's rounds, as the reference's do. The
+//! well's floor is rounded 1 into its walls and the transom's inside, and the walls' creases are
+//! rounded 0.6 after the floor's rounds and the gunwale's inner top round, as the reference's
+//! are: each runs on down the crease between two of the floor's rounds and up the crease between
+//! two of the top's, where the well's corners were left sharp, and dies out at both ends. The
 //! lettering engraved in the keel is its own cubics; that inside the back wall, polygons within
 //! 0.02 of its outlines; the name plate's, the reference's own outlines. Port's outer top round
 //! where the ramp turns into the bow is springrep's, against port's final side, where the
@@ -1208,18 +1210,15 @@ fn well() -> Result<Brep, String> {
     // as it, and at each corner the two rounds run on into each other's walls, meeting in a crease
     let rim = floor_rim(&cavity);
     let well = springrep::blend::fillet_edges(&cavity, &rim, 1., "floor").map_err(e)?;
-    // the creases where the walls meet at the stem, and the transom's inside at its corners,
-    // rounded 0.6 as the reference's are, on down the creases between the floor's rounds there
-    // until the two become tangent at the floor
-    let creases = corner_creases(&well);
-    let well = springrep::blend::fillet_edges(&well, &creases, 0.6, "crease").map_err(e)?;
+    // (the corners' creases are rounded in the boat, once the gunwale's inner top is)
     Ok(well)
 }
 
-/// The well's corner creases once its floor is rounded: where two of its walls, the transom's
-/// inside and the floor's rounds meet at an angle (the walls' corners, and the creases the floor's
-/// rounds make with each other and with the walls at each corner), not where a round meets its
-/// own wall or its own next piece tangentially.
+/// The well's corner creases in the boat, once its floor and the gunwale's inner top are rounded:
+/// where two of its walls, the transom's inside, the floor's rounds and the top's meet at an
+/// angle (the walls' corners, and the creases the floor's rounds and the top's make with each
+/// other and with the walls at each corner), not where a round meets its own wall or its own
+/// next piece tangentially.
 fn corner_creases(b: &Brep) -> Vec<springrep::topo::EdgeId> {
     use springrep::topo::FaceId;
     let side = |f: FaceId| {
@@ -1227,6 +1226,7 @@ fn corner_creases(b: &Brep) -> Vec<springrep::topo::EdgeId> {
             (n.feature == "starboard" || n.feature == "port") && n.face == "face"
                 || (n.feature == "across" && n.face == "transom")
                 || n.feature == "floor"
+                || n.feature == "inner"
         })
     };
     b.edge_ids()
@@ -1487,10 +1487,15 @@ fn chimney() -> Result<Brep, String> {
         Vec2::new(2f64.to_radians().sin(), 2f64.to_radians().cos()),
     );
     let (rim, top) = ([3.2, 45.3], [3.2, 47.7]);
-    // the round under the cap's centre, as measured, set exactly 0.6 (two rounds of 0.3) from
-    // the rim's: else the rim's arc ends off r 3.5 and the cap's wall turns a cone a hair off it
-    let d = Vec2::new(3.31949250452, 44.712019) - v2(rim);
-    let under = v2(rim) + d * (0.6 / d.norm());
+    // the round under the cap's centre: 0.3 off the cone's line and 0.6 (two rounds of 0.3) from
+    // the rim's centre, the one of the two such points next the measured (3.31949250452,
+    // 44.712019). Off either by a hair, the rim's arc ends off r 3.5 and the cap's wall turns a
+    // cone a hair off a cylinder.
+    let across = Vec2::new(rise.y, -rise.x);
+    let q = foot + across * 0.3 - v2(rim);
+    let along = q.dot(rise);
+    let t = -along - (along * along - (q.dot(q) - 0.36)).sqrt();
+    let under = foot + across * 0.3 + rise * t;
     let under = [under.x, under.y];
     // where the cone meets the round under the cap, and where that round meets the cap's rim
     let onto = foot + rise * (v2(under) - foot).dot(rise);
@@ -1808,6 +1813,11 @@ pub fn build() -> Result<Brep, String> {
     // creases and transom, before the rod holder stands through it
     let inner = inner_top(&boat);
     let boat = springrep::blend::fillet_edges(&boat, &inner, 0.2, "inner").map_err(e)?;
+    // the well's corners' creases rounded 0.6, as the reference's are after its floor's rounds and
+    // its top's: each round runs down the crease between two of the floor's rounds and up the
+    // crease between two of the top's, and dies out at both ends
+    let creases = corner_creases(&boat);
+    let boat = springrep::blend::fillet_edges(&boat, &creases, 0.6, "crease").map_err(e)?;
     // the gunwale's outer underside edge rounded 0.2 all round, where its underside meets its
     // outer side: past the slight corners where that side turns from upright to the bow's lean
     let outer = gunwale_outer_under(&boat);
