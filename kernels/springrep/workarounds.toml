@@ -1,5 +1,6 @@
 "boolean/elbow-tighter-than-its-tube" = "no revolve of a profile across its axis: the disk is cut at the axis"
 "cnc/ball-end-surface-raster" = "no sweep of a solid along a chain of moves"
+"cnc/five-axis-dome" = "no sweep of a solid along a chain of moves, and its turn of the ball-end mill round the z axis fails whole from 76° and across the axis from 85°: each move is swept alone, the ball and shank apart, and from 85° only the tool's half nearer its lean"
 "cnc/pocket-with-an-island" = "no sweep of a solid along a chain of moves"
 "fillet/g2-edge" = "its curvature-continuous blend's section is not the quartic: the section is extruded"
 "fillet/pocket-floor-round-eased-through-tighter-corners" = "no round varying along a tangent chain, and its variable round refuses an edge ending on a curved face (each side's on the corners' cylinders): the rim is rounded at the corners' 4, and each half side's wider round added as an L-shaped bar rounded by its variable round"
