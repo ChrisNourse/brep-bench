@@ -76,7 +76,10 @@ then, the pinion become a single-start worm that cuts every tooth over one turn 
 [spiroid face gear](../cases/swept/spiroid-face-gear-hobbed-by-its-worm.md) under a tapered worm,
 a [helicon face gear](../cases/swept/helicon-face-gear-hobbed-by-its-worm.md) under a cylindrical
 one, and a [worm wheel](../cases/swept/worm-wheel-hobbed-by-its-worm.md) with the same worm beside
-its rim.
+its rim. Beside the spiroid, its worm's thread
+[cut short and turned once in mesh](../cases/swept/tapered-thread-turned-once-in-mesh.md), with no
+blank, asks only its hard part: the envelope a tapered thread's flanks sweep under two turns about
+skew axes.
 
 ## Solid sweeps at their hardest (`swept/`, `nurbs/`, from geomsolver's sweep epic)
 
