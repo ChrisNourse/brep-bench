@@ -40,7 +40,7 @@ use springrep::primitive::{block, cylinder};
 use springrep::profile::{NamedSegment, Profile, ProfileLoop, Segment};
 use springrep::sew::{Piece, Span, sew};
 use springrep::sweep::{extrude, revolve};
-use springrep::topo::Brep;
+use springrep::topo::{Brep, EdgeId, FaceId};
 
 use crate::shared::{arc_to, at, e, frame};
 
@@ -736,142 +736,92 @@ fn v2([x, y]: [f64; 2]) -> Vec2 {
     Vec2::new(x, y)
 }
 
-/// The rod holder's foot: where its side meets the floor, the transom's inside, the gunwale's
-/// inner top round and its top.
-fn holder_foot(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
-    let named = |f: springrep::topo::FaceId, feature: &str, face: Option<&str>| {
-        boat.face(f)
-            .names
-            .iter()
-            .any(|n| n.feature == feature && face.is_none_or(|x| n.face == x))
-    };
-    boat.edge_ids()
+/// One of the two faces on an edge, seen at the edge's midpoint: what the selectors of the edges
+/// to round below ask of it.
+#[derive(Clone, Copy)]
+struct Side<'a> {
+    b: &'a Brep,
+    f: FaceId,
+    mid: Option<Vec3>,
+}
+
+impl Side<'_> {
+    /// Whether one of the face's names is of `feature`, and of its face `face` when that is given.
+    fn is(&self, feature: &str, face: Option<&str>) -> bool {
+        let names = &self.b.face(self.f).names;
+        names.iter().any(|n| n.feature == feature && face.is_none_or(|x| n.face == x))
+    }
+
+    /// The face's outward normal at the edge's midpoint: NaN on an edge without a curve, so that
+    /// no test of it holds.
+    fn normal(&self) -> Vec3 {
+        let Some(p) = self.mid else { return Vec3::new(f64::NAN, f64::NAN, f64::NAN) };
+        let face = self.b.face(self.f);
+        let uv = face.surface.project(p);
+        face.surface.normal(uv.x, uv.y) * if face.reversed { -1. } else { 1. }
+    }
+}
+
+/// The edges between two faces for which `pick` holds of the pair.
+fn edges_where(b: &Brep, pick: impl Fn([Side; 2]) -> bool) -> Vec<EdgeId> {
+    b.edge_ids()
         .filter(|&k| {
-            let faces: Vec<springrep::topo::FaceId> =
-                boat.edge_uses(k).iter().map(|&u| boat.coedge_face(u)).collect();
-            faces.len() == 2
-                && faces.iter().any(|&f| named(f, "holder", Some("side")))
-                && faces.iter().any(|&f| {
-                    named(f, "across", Some("side"))
-                        || named(f, "across", Some("transom"))
-                        || named(f, "across", Some("round"))
-                        || named(f, "inner", None)
-                        || named(f, "floor", None)
-                })
+            let x = b.edge(k);
+            let mid = x.curve.as_ref().map(|c| c.eval(0.5 * (x.range.0 + x.range.1)));
+            let fs: Vec<FaceId> = b.edge_uses(k).iter().map(|&u| b.coedge_face(u)).collect();
+            fs.len() == 2 && pick([0, 1].map(|i| Side { b, f: fs[i], mid }))
         })
         .collect()
+}
+
+/// The edges between two faces, one of which `a` holds of and one `z` does.
+fn edges_between(b: &Brep, a: impl Fn(&Side) -> bool, z: impl Fn(&Side) -> bool) -> Vec<EdgeId> {
+    edges_where(b, |s| s.iter().any(&a) && s.iter().any(&z))
+}
+
+/// The rod holder's foot: where its side meets the floor, the transom's inside, the gunwale's
+/// inner top round and its top.
+fn holder_foot(boat: &Brep) -> Vec<EdgeId> {
+    edges_between(boat, |s| s.is("holder", Some("side")), |s| {
+        ["side", "transom", "round"].iter().any(|&x| s.is("across", Some(x)))
+            || s.is("inner", None)
+            || s.is("floor", None)
+    })
 }
 
 /// The gunwale's inner top edges: where the up-facing faces of its outer top edges
 /// ([`gunwale_top`]) meet the well's walls, their creases' rounds and the transom's inside.
-fn inner_top(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
-    use springrep::topo::FaceId;
-    let named = |f: FaceId, feature: &str, face: Option<&str>| {
-        boat.face(f)
-            .names
-            .iter()
-            .any(|n| n.feature == feature && face.is_none_or(|x| n.face == x))
-    };
-    let mut tops: std::collections::BTreeSet<FaceId> = Default::default();
+fn inner_top(boat: &Brep) -> Vec<EdgeId> {
+    let mut tops = std::collections::BTreeSet::new();
     for k in gunwale_top(boat) {
-        for &u in boat.edge_uses(k) {
-            let f = boat.coedge_face(u);
-            if named(f, "across", None) {
-                tops.insert(f);
-            }
-        }
+        tops.extend(boat.edge_uses(k).iter().map(|&u| boat.coedge_face(u)));
     }
-    let well = |f: FaceId| {
-        named(f, "starboard", None)
-            || named(f, "port", None)
-            || named(f, "crease", None)
-            || named(f, "across", Some("transom"))
-    };
-    boat.edge_ids()
-        .filter(|&k| {
-            let faces: Vec<FaceId> =
-                boat.edge_uses(k).iter().map(|&u| boat.coedge_face(u)).collect();
-            faces.len() == 2
-                && faces.iter().any(|f| tops.contains(f))
-                && faces.iter().any(|&f| well(f))
-        })
-        .collect()
+    edges_between(boat, |s| tops.contains(&s.f) && s.is("across", None), |s| {
+        s.is("starboard", None)
+            || s.is("port", None)
+            || s.is("crease", None)
+            || s.is("across", Some("transom"))
+    })
 }
 
 /// The gunwale's outer top edges: where a face of its side outline (`across`) that faces up meets
 /// a face of its plan (`plan`).
-fn gunwale_top(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
-    let named = |f: springrep::topo::FaceId, what: &str| {
-        boat.face(f).names.iter().any(|n| n.feature == what)
-    };
-    let up = |f: springrep::topo::FaceId, p: Vec3| {
-        let s = &boat.face(f).surface;
-        let uv = s.project(p);
-        let n = s.normal(uv.x, uv.y);
-        if boat.face(f).reversed { -n.z } else { n.z }
-    };
-    boat.edge_ids()
-        .filter(|&k| {
-            let x = boat.edge(k);
-            let Some(c) = x.curve.as_ref() else { return false };
-            let m = c.eval(0.5 * (x.range.0 + x.range.1));
-            let faces: Vec<springrep::topo::FaceId> =
-                boat.edge_uses(k).iter().map(|&u| boat.coedge_face(u)).collect();
-            faces.len() == 2
-                && faces.iter().any(|&f| named(f, "across") && up(f, m) > 0.3)
-                && faces.iter().any(|&f| named(f, "plan"))
-        })
-        .collect()
+fn gunwale_top(boat: &Brep) -> Vec<EdgeId> {
+    edges_between(boat, |s| s.is("across", None) && s.normal().z > 0.3, |s| s.is("plan", None))
 }
 
 /// The gunwale's underside edges: where a face of its side outline (`across`) that faces down
 /// meets a face of the hull (`hull`, or the hull's rounds, `round`).
-fn gunwale_under(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
-    let named = |f: springrep::topo::FaceId, what: &[&str]| {
-        boat.face(f).names.iter().any(|n| what.contains(&n.feature.as_str()))
-    };
-    let up = |f: springrep::topo::FaceId, p: Vec3| {
-        let s = &boat.face(f).surface;
-        let uv = s.project(p);
-        let n = s.normal(uv.x, uv.y);
-        if boat.face(f).reversed { -n.z } else { n.z }
-    };
-    boat.edge_ids()
-        .filter(|&k| {
-            let x = boat.edge(k);
-            let Some(c) = x.curve.as_ref() else { return false };
-            let m = c.eval(0.5 * (x.range.0 + x.range.1));
-            let faces: Vec<springrep::topo::FaceId> =
-                boat.edge_uses(k).iter().map(|&u| boat.coedge_face(u)).collect();
-            faces.len() == 2
-                && faces.iter().any(|&f| named(f, &["across"]) && up(f, m) < -0.3)
-                && faces.iter().any(|&f| named(f, &["hull", "round"]))
-        })
-        .collect()
+fn gunwale_under(boat: &Brep) -> Vec<EdgeId> {
+    edges_between(boat, |s| s.is("across", None) && s.normal().z < -0.3, |s| {
+        s.is("hull", None) || s.is("round", None)
+    })
 }
 
 /// The gunwale's outer underside edges: where the down-facing faces of its band (`across`) meet
 /// its outer side (`plan`).
-fn gunwale_outer_under(boat: &Brep) -> Vec<springrep::topo::EdgeId> {
-    use springrep::topo::FaceId;
-    let named = |f: FaceId, what: &str| boat.face(f).names.iter().any(|n| n.feature == what);
-    let up = |f: FaceId, p: Vec3| {
-        let s = &boat.face(f).surface;
-        let uv = s.project(p);
-        let n = s.normal(uv.x, uv.y);
-        if boat.face(f).reversed { -n.z } else { n.z }
-    };
-    boat.edge_ids()
-        .filter(|&k| {
-            let x = boat.edge(k);
-            let Some(c) = x.curve.as_ref() else { return false };
-            let m = c.eval(0.5 * (x.range.0 + x.range.1));
-            let fs: Vec<FaceId> = boat.edge_uses(k).iter().map(|&u| boat.coedge_face(u)).collect();
-            fs.len() == 2
-                && fs.iter().any(|&f| named(f, "across") && up(f, m) < -0.3)
-                && fs.iter().any(|&f| named(f, "plan"))
-        })
-        .collect()
+fn gunwale_outer_under(boat: &Brep) -> Vec<EdgeId> {
+    edges_between(boat, |s| s.is("across", None) && s.normal().z < -0.3, |s| s.is("plan", None))
 }
 
 /// The prism through y = ±`w` of a closed outline drawn in (x, z).
@@ -1219,51 +1169,22 @@ fn well() -> Result<Brep, String> {
 /// angle (the walls' corners, and the creases the floor's rounds and the top's make with each
 /// other and with the walls at each corner), not where a round meets its own wall or its own
 /// next piece tangentially.
-fn corner_creases(b: &Brep) -> Vec<springrep::topo::EdgeId> {
-    use springrep::topo::FaceId;
-    let side = |f: FaceId| {
-        b.face(f).names.iter().any(|n| {
-            (n.feature == "starboard" || n.feature == "port") && n.face == "face"
-                || (n.feature == "across" && n.face == "transom")
-                || n.feature == "floor"
-                || n.feature == "inner"
-        })
+fn corner_creases(b: &Brep) -> Vec<EdgeId> {
+    let side = |s: &Side| {
+        s.is("starboard", Some("face"))
+            || s.is("port", Some("face"))
+            || s.is("across", Some("transom"))
+            || s.is("floor", None)
+            || s.is("inner", None)
     };
-    b.edge_ids()
-        .filter(|&k| {
-            let fs: Vec<FaceId> = b.edge_uses(k).iter().map(|&u| b.coedge_face(u)).collect();
-            let x = b.edge(k);
-            let Some(c) = &x.curve else { return false };
-            if fs.len() != 2 || !side(fs[0]) || !side(fs[1]) {
-                return false;
-            }
-            let m = c.eval(0.5 * (x.range.0 + x.range.1));
-            let normal = |f: FaceId| {
-                let s = &b.face(f).surface;
-                let uv = s.project(m);
-                s.normal(uv.x, uv.y) * if b.face(f).reversed { -1. } else { 1. }
-            };
-            normal(fs[0]).cross(normal(fs[1])).norm() > 1e-3
-        })
-        .collect()
+    edges_where(b, |[p, q]| side(&p) && side(&q) && p.normal().cross(q.normal()).norm() > 1e-3)
 }
 
 /// The well's floor's rim: where the deck's faces, `across.side` (its flat and ramp) and its rounds
 /// `round.*`, meet the walls, the creases' rounds and the transom's inside.
-fn floor_rim(b: &Brep) -> Vec<springrep::topo::EdgeId> {
-    let floor = |f: springrep::topo::FaceId| {
-        b.face(f)
-            .names
-            .iter()
-            .any(|n| (n.feature == "across" && n.face == "side") || n.feature == "round")
-    };
-    b.edge_ids()
-        .filter(|&k| {
-            let fs: Vec<springrep::topo::FaceId> =
-                b.edge_uses(k).iter().map(|&u| b.coedge_face(u)).collect();
-            fs.len() == 2 && floor(fs[0]) != floor(fs[1])
-        })
-        .collect()
+fn floor_rim(b: &Brep) -> Vec<EdgeId> {
+    let floor = |s: &Side| s.is("across", Some("side")) || s.is("round", None);
+    edges_where(b, |[p, q]| floor(&p) != floor(&q))
 }
 
 /// The wheelhouse's planes, each a·x + b·y + c·z ≤ d on the solid's side: its back, front, floor,
