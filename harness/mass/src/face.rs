@@ -83,7 +83,9 @@ fn panel(
         let turns = (y - x) / (PI / 2.0);
         pymax(1.0, integer(turns, turns.ceil())?)
     } else {
-        1.0
+        // eight panels: one Gauss rule per span is exact for the polynomial measures but not
+        // for the area's |Su x Sv|, a square root, which bends sharply near a pole
+        8.0
     };
     let mut k = 0.0;
     while k < n {
