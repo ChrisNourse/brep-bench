@@ -134,6 +134,16 @@ A cylinder cut by a plane at 45° is grown by 1.5, 2, 2.5 and 4, the last two pa
 edge's least radius of curvature, where the whole tube about the ellipse would cross itself; the
 solid is convex, so Steiner's formula gives each exactly.
 
+One offset case is [parameterized](../SPEC.md#a-parameterized-case):
+[a block with a blind bore, grown](../cases/offset/blind-bored-block-grown.md), stated over the
+block's three sides and the round on its edges, the bore's diameter and depth, and the growth,
+with one closed form for all of them. As the numbers move, the bore stays open with its floor
+raised, closes under the raised floor, or fills to a dimple of spindle torus, with or without a
+flat at its bottom. Its public instance is
+[the deep blind bore grown past its radius](../cases/offset/blind-bored-block-grown-past-its-bore.md),
+which stays a case of its own; the parameterized case is also run at probes on the edges of its
+space and about the three boundaries between those shapes, and at a secret set.
+
 A dumbbell shrunk beyond half its neck width splits into two separate bodies, each keeping the
 curved bulge at the lost neck's mouth. Both bodies must survive; unlike the dumbbell shell, it is
 the material itself that separates. Its volume and area have closed forms.
