@@ -22,6 +22,7 @@ mod tumble;
 mod gears;
 mod cnc;
 mod patches;
+mod params;
 
 /// Every case file, found by `build.rs`.
 mod cases {
