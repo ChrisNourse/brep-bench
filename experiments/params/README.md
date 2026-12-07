@@ -253,7 +253,7 @@ parameters, and is marked so rather than graded wrong forty times.
 |---|---|---|---|
 | **public instance** | the case as now | everyone | every run, graded as now |
 | **probes** | generated from the header: on each boundary and 1e-9, 1e-6 and 1e-3 either side, at each pair of boundaries meeting (corners), at each end of each range (edges), and one per regime; ~20–40 a case | everyone: they are regression tests | nightly, and when the implementation or the kernel's version changes (`changed.py`) |
-| **secret set** | ~16 a case, from a seed in a repository secret: half near a boundary at a random log-distance (1e-10 to 1e-2), half drawn across the regimes | no one until it rotates | nightly, in the same workflow |
+| **secret set** | ~16 a case, from a seed in a repository secret: half near a named boundary at a random log-distance (1e-10 to 1e-2), half anywhere in the ranges | no one until it rotates | nightly, in the same workflow |
 
 The probes are generated rather than hand-picked, so a case author writes three boundary
 expressions, not forty instances. They catch what this sweep's named instances caught (OCCT,
@@ -267,17 +267,17 @@ target, and passing a fixed list says less every month it stays fixed.
   and the instance's index), so their scores compare and don't jitter from night to night.
 * The scheduled workflow holds the seed (`BREP_BENCH_SEED`). CI doesn't run on pull requests, so
   no fork's code ever sees it.
-* For secret instances the harness publishes only the outcome and the regime, never the
-  parameters, the measures or the runner's **reason**: a reason can carry a parameter (OCCT's says
-  "offset by 4.0"). Secret runs keep no logs, and run with no network (`unshare -n`), so a runner
+* For the secret set the harness publishes only each kernel's count of each outcome: no hint of
+  which instances failed, where they lie, their parameters, their measures, or the runner's
+  **reason**, which can carry a parameter (OCCT's says "offset by 4.0"). Secret runs keep no logs, and run with no network (`unshare -n`), so a runner
   cannot send its numbers out. A runner still sees them, as it must. That is accepted: runners are
   code reviewed in pull requests.
 * Commit, then reveal. At the start of a rotation the board publishes the seed's SHA-256. At its
   end (each SPEC version, or quarterly) it publishes the seed and every secret instance's full
   result. Anyone can check that the instances were fixed in advance, and each one a kernel failed
   is **promoted to a probe**, public from then on, as #63 pinned the families' finds as fixed cases.
-* Reproducing a failure before the reveal: the kernel's maintainer sees the regime and the kind of
-  failure ("refused near `cusp`"), which is enough to probe for it with the public probes.
+* A failure is reproduced only after the reveal. Until then a maintainer has the public probes,
+  which are the place to look first, and the count, which says whether a fix helped.
 
 **5. Grading and the board.** Each instance is graded as a case is, to 1e-6 against the formula.
 A case's grade stays its public instance's, so the board's tallies don't move. Beside it go two
