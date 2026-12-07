@@ -94,3 +94,31 @@ def fuzz(seed, n):
 if __name__ == "__main__":
     for name, fam, p in named() + fuzz(1, 40):
         print(f"{fam:9} {regime(p):12} {name}")
+
+
+def secret(seed, n):
+    """`n` draws as the proposal's secret set: half within a random log-distance (1e-10 to 1e-2,
+    relative) of one of the three boundaries, on a random side, the other half across the regimes
+    as `fuzz` draws them.  Each is (name, family, params, near), near the boundary's name or None."""
+    rng = random.Random(f"secret {seed}")
+    out = []
+    base = [p for _, _, p in fuzz(f"secret {seed} base", n)]
+    for i, p in enumerate(base):
+        near = None
+        if i % 2 == 0:
+            r = p["diameter"] / 2
+            near = rng.choice(["horn", "level", "cusp"])
+            eps = 10 ** rng.uniform(-10, -2) * rng.choice([-1, 1])
+            if near == "horn":
+                p = dict(p, growth=r * (1 + eps))
+            elif near == "level":
+                g = r * rng.uniform(0.1, 0.95)
+                p = dict(p, growth=g, depth=min(g * (1 + eps), 0.999 * p["height"]))
+            else:
+                g = r * rng.uniform(1.05, 3)
+                cusp = g - sqrt(g * g - r * r)
+                p = dict(p, growth=g, depth=min(cusp * (1 + eps), 0.999 * p["height"]))
+            if domain(p) is not None:
+                p, near = base[i], None
+        out.append((f"secret {seed}:{i}", "secret", p, near))
+    return out

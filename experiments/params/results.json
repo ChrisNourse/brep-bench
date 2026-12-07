@@ -6473,5 +6473,1357 @@
   "measured": "step",
   "outcome": "pass",
   "why": ""
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:0",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 25.153,
+   "width": 9.91817,
+   "height": 35.2833,
+   "fillet": 0.38217,
+   "diameter": 8.46141,
+   "depth": 7.27024,
+   "growth": 4.251798178818036
+  },
+  "want": {
+   "volume": 25492.011570622566,
+   "area": 5021.487561072094
+  },
+  "near": "horn",
+  "seconds": 16.042,
+  "step": "open",
+  "outcome": "wrong",
+  "why": "its STEP is open"
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:1",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 25.4355,
+   "width": 45.7142,
+   "height": 3.47009,
+   "fillet": 0.0,
+   "diameter": 5.1974,
+   "depth": 0.101869,
+   "growth": 10.5645
+  },
+  "want": {
+   "volume": 64921.52519265115,
+   "area": 9175.04457662948
+  },
+  "near": null,
+  "seconds": 16.076,
+  "step": "brep",
+  "got": {
+   "volume": 64921.525192505884,
+   "area": 9175.044576595816
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:2",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 7.81072,
+   "width": 20.2601,
+   "height": 37.0294,
+   "fillet": 0.0,
+   "diameter": 6.01371,
+   "depth": 1.8558895945004759,
+   "growth": 3.366481975876187
+  },
+  "want": {
+   "volume": 16394.400332302153,
+   "area": 3917.4650266770054
+  },
+  "near": "cusp",
+  "seconds": 15.993,
+  "step": "brep",
+  "got": {
+   "volume": 16394.40033367524,
+   "area": 3917.465055411619
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:3",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 26.6569,
+   "width": 10.2325,
+   "height": 4.92334,
+   "fillet": 0.0,
+   "diameter": 7.32204,
+   "depth": 4.58028,
+   "growth": 6.3912
+  },
+  "want": {
+   "volume": 13602.64473817362,
+   "area": 3102.438776553605
+  },
+  "near": null,
+  "seconds": 16.003,
+  "step": "brep",
+  "got": {
+   "volume": 13572.144139142563,
+   "area": 3160.2038181306175
+  },
+  "measured": "step",
+  "outcome": "wrong",
+  "why": "volume 13572.14414 vs 13602.64474 (-2.2e-03); area 3160.203818 vs 3102.438777 (+1.9e-02)"
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:4",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 6.12756,
+   "width": 73.6075,
+   "height": 30.8713,
+   "fillet": 0.0,
+   "diameter": 4.9106,
+   "depth": 1.0886448132603828,
+   "growth": 1.0887468900650221
+  },
+  "want": {
+   "volume": 20674.435828201513,
+   "area": 6602.512665466351
+  },
+  "near": "level",
+  "seconds": 0.689,
+  "step": "brep",
+  "got": {
+   "volume": 20674.43582820102,
+   "area": 6602.512665466321
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:5",
+  "family": "secret",
+  "regime": "open",
+  "params": {
+   "length": 31.2821,
+   "width": 15.5303,
+   "height": 16.8163,
+   "fillet": 0.0,
+   "diameter": 3.16102,
+   "depth": 1.05061,
+   "growth": 0.500306
+  },
+  "want": {
+   "volume": 9489.81846287165,
+   "area": 2755.0112918251516
+  },
+  "near": null,
+  "seconds": 0.691,
+  "step": "brep",
+  "got": {
+   "volume": 9489.818462871652,
+   "area": 2755.011291825151
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:6",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 67.0036,
+   "width": 6.75817,
+   "height": 17.896,
+   "fillet": 1.55531,
+   "diameter": 0.469944,
+   "depth": 0.13275205887896327,
+   "growth": 0.13275206578280635
+  },
+  "want": {
+   "volume": 8361.163833743913,
+   "area": 3372.3776228557635
+  },
+  "near": "level",
+  "seconds": 0.814,
+  "step": "open",
+  "outcome": "wrong",
+  "why": "its STEP is open"
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:7",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 8.35615,
+   "width": 61.0217,
+   "height": 16.5399,
+   "fillet": 0.0,
+   "diameter": 7.71057,
+   "depth": 2.88487,
+   "growth": 4.45865
+  },
+  "want": {
+   "volume": 28936.32934631937,
+   "area": 5975.531215454492
+  },
+  "near": null,
+  "seconds": 0.767,
+  "step": "brep",
+  "got": {
+   "volume": 28936.25182917505,
+   "area": 5976.621937582574
+  },
+  "measured": "step",
+  "outcome": "wrong",
+  "why": "volume 28936.25183 vs 28936.32935 (-2.7e-06); area 5976.621938 vs 5975.531215 (+1.8e-04)"
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:8",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 37.9552,
+   "width": 39.4179,
+   "height": 16.8386,
+   "fillet": 0.0,
+   "diameter": 17.8672,
+   "depth": 2.0611328911238873,
+   "growth": 20.39108626851069
+  },
+  "want": {
+   "volume": 297837.14636412775,
+   "area": 22897.747831497196
+  },
+  "near": "cusp",
+  "seconds": 0.662,
+  "outcome": "refused",
+  "why": "BRepOffsetAPI_MakeOffsetShape answered done but made no shape of the solid offset by 20.39108626851069"
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:9",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 20.5102,
+   "width": 25.023,
+   "height": 2.54635,
+   "fillet": 0.0,
+   "diameter": 14.8448,
+   "depth": 0.231747,
+   "growth": 1.14401
+  },
+  "want": {
+   "volume": 2915.158006906837,
+   "area": 1622.5819503097946
+  },
+  "near": null,
+  "seconds": 0.66,
+  "step": "brep",
+  "got": {
+   "volume": 2915.158006906842,
+   "area": 1622.5819503097948
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:10",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 66.7982,
+   "width": 66.0414,
+   "height": 20.66,
+   "fillet": 0.0,
+   "diameter": 39.0045,
+   "depth": 7.943061969359657,
+   "growth": 27.913038514975867
+  },
+  "want": {
+   "volume": 956017.5328511845,
+   "area": 51081.82091468092
+  },
+  "near": "cusp",
+  "seconds": 0.851,
+  "outcome": "refused",
+  "why": "BRepOffsetAPI_MakeOffsetShape answered done but made no shape of the solid offset by 27.913038514975867"
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:11",
+  "family": "secret",
+  "regime": "open",
+  "params": {
+   "length": 26.3773,
+   "width": 48.535,
+   "height": 23.3017,
+   "fillet": 0.0,
+   "diameter": 3.19791,
+   "depth": 6.95908,
+   "growth": 0.190775
+  },
+  "want": {
+   "volume": 30953.685932350876,
+   "area": 6230.661034094625
+  },
+  "near": null,
+  "seconds": 0.803,
+  "step": "brep",
+  "got": {
+   "volume": 30953.68593235086,
+   "area": 6230.661034094622
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:12",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 45.2659,
+   "width": 77.853,
+   "height": 4.6981,
+   "fillet": 1.26886,
+   "diameter": 20.3663,
+   "depth": 2.096189319092816,
+   "growth": 25.55503061061726
+  },
+  "want": {
+   "volume": 545723.5745212073,
+   "area": 36251.59951158456
+  },
+  "near": "cusp",
+  "seconds": 0.686,
+  "step": "brep",
+  "got": {
+   "volume": 545723.5744961511,
+   "area": 36251.59950612004
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:13",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 74.437,
+   "width": 13.0064,
+   "height": 7.81242,
+   "fillet": 0.0,
+   "diameter": 0.896517,
+   "depth": 0.106812,
+   "growth": 0.572221
+  },
+  "want": {
+   "volume": 9552.224949978801,
+   "area": 3649.225828918062
+  },
+  "near": null,
+  "seconds": 0.669,
+  "step": "brep",
+  "got": {
+   "volume": 9552.224949989331,
+   "area": 3649.2258289252645
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:14",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 48.925,
+   "width": 15.8607,
+   "height": 7.4285,
+   "fillet": 0.0,
+   "diameter": 7.13711,
+   "depth": 0.6697688963407982,
+   "growth": 9.841581927291257
+  },
+  "want": {
+   "volume": 56473.103794531904,
+   "area": 8197.55713515301
+  },
+  "near": "cusp",
+  "seconds": 0.887,
+  "outcome": "refused",
+  "why": "BRepOffsetAPI_MakeOffsetShape answered done but made no shape of the solid offset by 9.841581927291257"
+ },
+ {
+  "kernel": "occt",
+  "name": "secret 2026:15",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 29.2594,
+   "width": 63.2748,
+   "height": 4.42369,
+   "fillet": 0.0,
+   "diameter": 13.3408,
+   "depth": 0.0487381,
+   "growth": 1.42622
+  },
+  "want": {
+   "volume": 15263.952603229642,
+   "area": 5416.042844393793
+  },
+  "near": null,
+  "seconds": 0.704,
+  "step": "brep",
+  "got": {
+   "volume": 15263.952603229625,
+   "area": 5416.042844393792
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:0",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 25.153,
+   "width": 9.91817,
+   "height": 35.2833,
+   "fillet": 0.38217,
+   "diameter": 8.46141,
+   "depth": 7.27024,
+   "growth": 4.251798178818036
+  },
+  "want": {
+   "volume": 25492.011570622566,
+   "area": 5021.487561072094
+  },
+  "near": "horn",
+  "seconds": 0.899,
+  "step": "brep",
+  "got": {
+   "volume": 25492.01157062254,
+   "area": 5021.487561072093
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:1",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 25.4355,
+   "width": 45.7142,
+   "height": 3.47009,
+   "fillet": 0.0,
+   "diameter": 5.1974,
+   "depth": 0.101869,
+   "growth": 10.5645
+  },
+  "want": {
+   "volume": 64921.52519265115,
+   "area": 9175.04457662948
+  },
+  "near": null,
+  "seconds": 0.805,
+  "step": "brep",
+  "got": {
+   "volume": 64921.52519265116,
+   "area": 9175.044576629478
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:2",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 7.81072,
+   "width": 20.2601,
+   "height": 37.0294,
+   "fillet": 0.0,
+   "diameter": 6.01371,
+   "depth": 1.8558895945004759,
+   "growth": 3.366481975876187
+  },
+  "want": {
+   "volume": 16394.400332302153,
+   "area": 3917.4650266770054
+  },
+  "near": "cusp",
+  "seconds": 0.404,
+  "step": "brep",
+  "got": {
+   "volume": 16394.400332302157,
+   "area": 3917.4650266770045
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:3",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 26.6569,
+   "width": 10.2325,
+   "height": 4.92334,
+   "fillet": 0.0,
+   "diameter": 7.32204,
+   "depth": 4.58028,
+   "growth": 6.3912
+  },
+  "want": {
+   "volume": 13602.64473817362,
+   "area": 3102.438776553605
+  },
+  "near": null,
+  "seconds": 0.328,
+  "step": "brep",
+  "got": {
+   "volume": 13602.644738173622,
+   "area": 3102.4387765536026
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:4",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 6.12756,
+   "width": 73.6075,
+   "height": 30.8713,
+   "fillet": 0.0,
+   "diameter": 4.9106,
+   "depth": 1.0886448132603828,
+   "growth": 1.0887468900650221
+  },
+  "want": {
+   "volume": 20674.435828201513,
+   "area": 6602.512665466351
+  },
+  "near": "level",
+  "seconds": 0.168,
+  "step": "brep",
+  "got": {
+   "volume": 20674.435828201484,
+   "area": 6602.5126654663445
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:5",
+  "family": "secret",
+  "regime": "open",
+  "params": {
+   "length": 31.2821,
+   "width": 15.5303,
+   "height": 16.8163,
+   "fillet": 0.0,
+   "diameter": 3.16102,
+   "depth": 1.05061,
+   "growth": 0.500306
+  },
+  "want": {
+   "volume": 9489.81846287165,
+   "area": 2755.0112918251516
+  },
+  "near": null,
+  "seconds": 0.153,
+  "step": "brep",
+  "got": {
+   "volume": 9489.818462871652,
+   "area": 2755.0112918251493
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:6",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 67.0036,
+   "width": 6.75817,
+   "height": 17.896,
+   "fillet": 1.55531,
+   "diameter": 0.469944,
+   "depth": 0.13275205887896327,
+   "growth": 0.13275206578280635
+  },
+  "want": {
+   "volume": 8361.163833743913,
+   "area": 3372.3776228557635
+  },
+  "near": "level",
+  "seconds": 0.25,
+  "step": "brep",
+  "got": {
+   "volume": 8361.163833743749,
+   "area": 3372.377622860345
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:7",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 8.35615,
+   "width": 61.0217,
+   "height": 16.5399,
+   "fillet": 0.0,
+   "diameter": 7.71057,
+   "depth": 2.88487,
+   "growth": 4.45865
+  },
+  "want": {
+   "volume": 28936.32934631937,
+   "area": 5975.531215454492
+  },
+  "near": null,
+  "seconds": 0.172,
+  "step": "brep",
+  "got": {
+   "volume": 28936.329346319362,
+   "area": 5975.531215454493
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:8",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 37.9552,
+   "width": 39.4179,
+   "height": 16.8386,
+   "fillet": 0.0,
+   "diameter": 17.8672,
+   "depth": 2.0611328911238873,
+   "growth": 20.39108626851069
+  },
+  "want": {
+   "volume": 297837.14636412775,
+   "area": 22897.747831497196
+  },
+  "near": "cusp",
+  "seconds": 0.199,
+  "step": "brep",
+  "got": {
+   "volume": 297837.1463641275,
+   "area": 22897.747831497196
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:9",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 20.5102,
+   "width": 25.023,
+   "height": 2.54635,
+   "fillet": 0.0,
+   "diameter": 14.8448,
+   "depth": 0.231747,
+   "growth": 1.14401
+  },
+  "want": {
+   "volume": 2915.158006906837,
+   "area": 1622.5819503097946
+  },
+  "near": null,
+  "seconds": 0.133,
+  "step": "brep",
+  "got": {
+   "volume": 2915.158006906835,
+   "area": 1622.5819503097928
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:10",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 66.7982,
+   "width": 66.0414,
+   "height": 20.66,
+   "fillet": 0.0,
+   "diameter": 39.0045,
+   "depth": 7.943061969359657,
+   "growth": 27.913038514975867
+  },
+  "want": {
+   "volume": 956017.5328511845,
+   "area": 51081.82091468092
+  },
+  "near": "cusp",
+  "seconds": 0.194,
+  "step": "brep",
+  "got": {
+   "volume": 956017.5328511841,
+   "area": 51081.820914680924
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:11",
+  "family": "secret",
+  "regime": "open",
+  "params": {
+   "length": 26.3773,
+   "width": 48.535,
+   "height": 23.3017,
+   "fillet": 0.0,
+   "diameter": 3.19791,
+   "depth": 6.95908,
+   "growth": 0.190775
+  },
+  "want": {
+   "volume": 30953.685932350876,
+   "area": 6230.661034094625
+  },
+  "near": null,
+  "seconds": 0.139,
+  "step": "brep",
+  "got": {
+   "volume": 30953.68593235086,
+   "area": 6230.661034094624
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:12",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 45.2659,
+   "width": 77.853,
+   "height": 4.6981,
+   "fillet": 1.26886,
+   "diameter": 20.3663,
+   "depth": 2.096189319092816,
+   "growth": 25.55503061061726
+  },
+  "want": {
+   "volume": 545723.5745212073,
+   "area": 36251.59951158456
+  },
+  "near": "cusp",
+  "seconds": 0.236,
+  "step": "brep",
+  "got": {
+   "volume": 545723.5745212073,
+   "area": 36251.59951158456
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:13",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 74.437,
+   "width": 13.0064,
+   "height": 7.81242,
+   "fillet": 0.0,
+   "diameter": 0.896517,
+   "depth": 0.106812,
+   "growth": 0.572221
+  },
+  "want": {
+   "volume": 9552.224949978801,
+   "area": 3649.225828918062
+  },
+  "near": null,
+  "seconds": 0.119,
+  "step": "brep",
+  "got": {
+   "volume": 9552.224949978794,
+   "area": 3649.2258289180604
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:14",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 48.925,
+   "width": 15.8607,
+   "height": 7.4285,
+   "fillet": 0.0,
+   "diameter": 7.13711,
+   "depth": 0.6697688963407982,
+   "growth": 9.841581927291257
+  },
+  "want": {
+   "volume": 56473.103794531904,
+   "area": 8197.55713515301
+  },
+  "near": "cusp",
+  "seconds": 0.115,
+  "outcome": "refused",
+  "why": "the join of `near` (plane) and face 6 (cylinder) united: a torus's pieces do not close"
+ },
+ {
+  "kernel": "cad-kernel",
+  "name": "secret 2026:15",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 29.2594,
+   "width": 63.2748,
+   "height": 4.42369,
+   "fillet": 0.0,
+   "diameter": 13.3408,
+   "depth": 0.0487381,
+   "growth": 1.42622
+  },
+  "want": {
+   "volume": 15263.952603229642,
+   "area": 5416.042844393793
+  },
+  "near": null,
+  "seconds": 0.122,
+  "step": "brep",
+  "got": {
+   "volume": 15263.952603229633,
+   "area": 5416.042844393792
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:0",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 25.153,
+   "width": 9.91817,
+   "height": 35.2833,
+   "fillet": 0.38217,
+   "diameter": 8.46141,
+   "depth": 7.27024,
+   "growth": 4.251798178818036
+  },
+  "want": {
+   "volume": 25492.011570622566,
+   "area": 5021.487561072094
+  },
+  "near": "horn",
+  "seconds": 0.858,
+  "step": "brep",
+  "got": {
+   "volume": 25492.011570622548,
+   "area": 5021.48756107209
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:1",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 25.4355,
+   "width": 45.7142,
+   "height": 3.47009,
+   "fillet": 0.0,
+   "diameter": 5.1974,
+   "depth": 0.101869,
+   "growth": 10.5645
+  },
+  "want": {
+   "volume": 64921.52519265115,
+   "area": 9175.04457662948
+  },
+  "near": null,
+  "seconds": 0.756,
+  "step": "brep",
+  "got": {
+   "volume": 64921.52519265116,
+   "area": 9175.044576629478
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:2",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 7.81072,
+   "width": 20.2601,
+   "height": 37.0294,
+   "fillet": 0.0,
+   "diameter": 6.01371,
+   "depth": 1.8558895945004759,
+   "growth": 3.366481975876187
+  },
+  "want": {
+   "volume": 16394.400332302153,
+   "area": 3917.4650266770054
+  },
+  "near": "cusp",
+  "seconds": 0.597,
+  "step": "brep",
+  "got": {
+   "volume": 16394.400332302157,
+   "area": 3917.4650266770045
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:3",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 26.6569,
+   "width": 10.2325,
+   "height": 4.92334,
+   "fillet": 0.0,
+   "diameter": 7.32204,
+   "depth": 4.58028,
+   "growth": 6.3912
+  },
+  "want": {
+   "volume": 13602.64473817362,
+   "area": 3102.438776553605
+  },
+  "near": null,
+  "seconds": 0.595,
+  "step": "brep",
+  "got": {
+   "volume": 13602.644738173614,
+   "area": 3102.438776553605
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:4",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 6.12756,
+   "width": 73.6075,
+   "height": 30.8713,
+   "fillet": 0.0,
+   "diameter": 4.9106,
+   "depth": 1.0886448132603828,
+   "growth": 1.0887468900650221
+  },
+  "want": {
+   "volume": 20674.435828201513,
+   "area": 6602.512665466351
+  },
+  "near": "level",
+  "seconds": 0.068,
+  "step": "brep",
+  "got": {
+   "volume": 20674.435828201484,
+   "area": 6602.512665466345
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:5",
+  "family": "secret",
+  "regime": "open",
+  "params": {
+   "length": 31.2821,
+   "width": 15.5303,
+   "height": 16.8163,
+   "fillet": 0.0,
+   "diameter": 3.16102,
+   "depth": 1.05061,
+   "growth": 0.500306
+  },
+  "want": {
+   "volume": 9489.81846287165,
+   "area": 2755.0112918251516
+  },
+  "near": null,
+  "seconds": 0.02,
+  "step": "brep",
+  "got": {
+   "volume": 9489.818462871648,
+   "area": 2755.0112918251493
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:6",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 67.0036,
+   "width": 6.75817,
+   "height": 17.896,
+   "fillet": 1.55531,
+   "diameter": 0.469944,
+   "depth": 0.13275205887896327,
+   "growth": 0.13275206578280635
+  },
+  "want": {
+   "volume": 8361.163833743913,
+   "area": 3372.3776228557635
+  },
+  "near": "level",
+  "seconds": 0.022,
+  "outcome": "refused",
+  "why": "operation failed: the face's slab encloses 1.630810e1, not about its ends' 2.062585e0"
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:7",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 8.35615,
+   "width": 61.0217,
+   "height": 16.5399,
+   "fillet": 0.0,
+   "diameter": 7.71057,
+   "depth": 2.88487,
+   "growth": 4.45865
+  },
+  "want": {
+   "volume": 28936.32934631937,
+   "area": 5975.531215454492
+  },
+  "near": null,
+  "seconds": 0.061,
+  "step": "brep",
+  "got": {
+   "volume": 28936.329346319355,
+   "area": 5975.531215454494
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:8",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 37.9552,
+   "width": 39.4179,
+   "height": 16.8386,
+   "fillet": 0.0,
+   "diameter": 17.8672,
+   "depth": 2.0611328911238873,
+   "growth": 20.39108626851069
+  },
+  "want": {
+   "volume": 297837.14636412775,
+   "area": 22897.747831497196
+  },
+  "near": "cusp",
+  "seconds": 0.072,
+  "step": "brep",
+  "got": {
+   "volume": 297837.14636412764,
+   "area": 22897.747831497192
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:9",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 20.5102,
+   "width": 25.023,
+   "height": 2.54635,
+   "fillet": 0.0,
+   "diameter": 14.8448,
+   "depth": 0.231747,
+   "growth": 1.14401
+  },
+  "want": {
+   "volume": 2915.158006906837,
+   "area": 1622.5819503097946
+  },
+  "near": null,
+  "seconds": 0.08,
+  "step": "brep",
+  "got": {
+   "volume": 2915.158006906835,
+   "area": 1622.5819503097928
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:10",
+  "family": "secret",
+  "regime": "dimple",
+  "params": {
+   "length": 66.7982,
+   "width": 66.0414,
+   "height": 20.66,
+   "fillet": 0.0,
+   "diameter": 39.0045,
+   "depth": 7.943061969359657,
+   "growth": 27.913038514975867
+  },
+  "want": {
+   "volume": 956017.5328511845,
+   "area": 51081.82091468092
+  },
+  "near": "cusp",
+  "seconds": 0.065,
+  "step": "brep",
+  "got": {
+   "volume": 956017.5328511843,
+   "area": 51081.82091468092
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:11",
+  "family": "secret",
+  "regime": "open",
+  "params": {
+   "length": 26.3773,
+   "width": 48.535,
+   "height": 23.3017,
+   "fillet": 0.0,
+   "diameter": 3.19791,
+   "depth": 6.95908,
+   "growth": 0.190775
+  },
+  "want": {
+   "volume": 30953.685932350876,
+   "area": 6230.661034094625
+  },
+  "near": null,
+  "seconds": 0.012,
+  "step": "brep",
+  "got": {
+   "volume": 30953.68593235086,
+   "area": 6230.661034094623
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:12",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 45.2659,
+   "width": 77.853,
+   "height": 4.6981,
+   "fillet": 1.26886,
+   "diameter": 20.3663,
+   "depth": 2.096189319092816,
+   "growth": 25.55503061061726
+  },
+  "want": {
+   "volume": 545723.5745212073,
+   "area": 36251.59951158456
+  },
+  "near": "cusp",
+  "seconds": 0.092,
+  "step": "brep",
+  "got": {
+   "volume": 545723.5745212074,
+   "area": 36251.59951158455
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:13",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 74.437,
+   "width": 13.0064,
+   "height": 7.81242,
+   "fillet": 0.0,
+   "diameter": 0.896517,
+   "depth": 0.106812,
+   "growth": 0.572221
+  },
+  "want": {
+   "volume": 9552.224949978801,
+   "area": 3649.225828918062
+  },
+  "near": null,
+  "seconds": 0.022,
+  "step": "brep",
+  "got": {
+   "volume": 9552.224949978794,
+   "area": 3649.2258289180604
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:14",
+  "family": "secret",
+  "regime": "flat-dimple",
+  "params": {
+   "length": 48.925,
+   "width": 15.8607,
+   "height": 7.4285,
+   "fillet": 0.0,
+   "diameter": 7.13711,
+   "depth": 0.6697688963407982,
+   "growth": 9.841581927291257
+  },
+  "want": {
+   "volume": 56473.103794531904,
+   "area": 8197.55713515301
+  },
+  "near": "cusp",
+  "seconds": 0.047,
+  "step": "brep",
+  "got": {
+   "volume": 56473.10379453191,
+   "area": 8197.557135153009
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
+ },
+ {
+  "kernel": "cadrs",
+  "name": "secret 2026:15",
+  "family": "secret",
+  "regime": "capped",
+  "params": {
+   "length": 29.2594,
+   "width": 63.2748,
+   "height": 4.42369,
+   "fillet": 0.0,
+   "diameter": 13.3408,
+   "depth": 0.0487381,
+   "growth": 1.42622
+  },
+  "want": {
+   "volume": 15263.952603229642,
+   "area": 5416.042844393793
+  },
+  "near": null,
+  "seconds": 0.049,
+  "step": "brep",
+  "got": {
+   "volume": 15263.95260322963,
+   "area": 5416.042844393792
+  },
+  "measured": "step",
+  "outcome": "pass",
+  "why": ""
  }
 ]

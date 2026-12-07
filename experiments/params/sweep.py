@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "harness"))
 sys.path.insert(0, HERE)
 import run as harness  # noqa: E402
 import step  # noqa: E402
-from instances import fuzz, named  # noqa: E402
+from instances import fuzz, named, secret  # noqa: E402
 from oracle import measures, regime  # noqa: E402
 
 CASE = "offset/blind-bored-block-grown-past-its-bore"
@@ -64,9 +64,11 @@ def missed(got, want):
 
 
 def one(kernel, cmd, inst, timeout):
-    name, family, p = inst
+    name, family, p = inst[:3]
     want = measures(p)
     row = dict(kernel=kernel, name=name, family=family, regime=regime(p), params=p, want=want)
+    if len(inst) > 3:
+        row["near"] = inst[3]
     with tempfile.TemporaryDirectory() as tmp:
         stl, stp = os.path.join(tmp, "out.stl"), os.path.join(tmp, "out.step")
         reply, err, secs = execute(cmd, p, stl, stp, timeout)
@@ -117,10 +119,12 @@ def main():
     ap.add_argument("--timeout", type=float, default=120)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--only", help="a substring of the instances' names")
+    ap.add_argument("--secret", type=int, help="run a secret set from this seed instead")
+    ap.add_argument("--secret-n", type=int, default=16)
     ap.add_argument("--out", default=os.path.join(HERE, "results.json"))
     a = ap.parse_args()
     kernels = a.kernel or ["occt", "cad-kernel", "cadrs"]
-    insts = named() + fuzz(a.seed, a.fuzz)
+    insts = secret(a.secret, a.secret_n) if a.secret is not None else named() + fuzz(a.seed, a.fuzz)
     if a.only:
         insts = [i for i in insts if a.only in i[0]]
     jobs = [(k, command(k), i) for k in kernels for i in insts]
