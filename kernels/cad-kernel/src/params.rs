@@ -1,13 +1,16 @@
-//! A parameterized case's numbers (a prototype): the harness gives an instance of the case's
-//! parameters as one flat JSON object of numbers in `BREP_BENCH_PARAMS`; a name it does not give
-//! keeps the case's own value, so with nothing set an implementation builds the public instance.
-use cad_kernel::util::json::{parse, Json};
+//! A parameterized case's numbers (SPEC.md, "A parameterized case"): the harness gives them as one
+//! flat JSON object of numbers by name in `BREP_BENCH_PARAMS`. A name it does not give keeps the
+//! value the implementation passes, the case's public one, so that run by hand, with nothing set,
+//! an implementation builds the case's public instance.
 
-pub fn param(name: &str, default: f64) -> f64 {
+pub fn param(name: &str, public: f64) -> f64 {
     let text = std::env::var("BREP_BENCH_PARAMS").unwrap_or_default();
-    if text.trim().is_empty() {
-        return default;
+    let body = text.trim().trim_start_matches('{').trim_end_matches('}');
+    for pair in body.split(',').filter(|p| !p.trim().is_empty()) {
+        let (key, value) = pair.split_once(':').expect("BREP_BENCH_PARAMS: a flat object");
+        if key.trim().trim_matches('"') == name {
+            return value.trim().parse().expect("BREP_BENCH_PARAMS: a number");
+        }
     }
-    let given = parse(&text).unwrap_or_else(|e| panic!("BREP_BENCH_PARAMS: {e}"));
-    given.get(name).map(Json::as_f64).unwrap_or(default)
+    public
 }
