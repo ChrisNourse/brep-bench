@@ -22,11 +22,10 @@
 // properties are integrated over a display tessellation, and it says so. So the runner answers
 // `"measured": "mesh"` and the harness measures the triangles.
 //
-// A parameterized case's numbers (SPEC.md, "A parameterized case") come in BREP_BENCH_PARAMS, one
-// flat JSON object of numbers by name: the runner gives each the source's `Static <name>: <Type> =`
-// declaration of that name, in its type's unit (mm for a Length, deg for an Angle), as a user of
-// Firmament edits a part's numbers. A number the source declares no Static of is a fault.
-//
+// A parameterized case marks its source as a standalone model template. The runner specializes it
+// through Firmament's typed template binder, with BREP_BENCH_PARAMS as arguments or with the
+// template's own public-instance defaults when run by hand.
+
 // A case Firmament cannot express is a file of comments only, saying why: the runner answers the
 // paragraph that begins `Refused:` as the refusal, in its own words. A source the compiler declines (an unsupported feature, an unadmitted
 // combination) is refused in Aetheris's own words. A diagnostic that the source itself is wrong (it
@@ -120,25 +119,52 @@ static class Runner
         return string.Join(" ", paragraph)["Refused:".Length..].Trim();
     }
 
-    /// `source` with each Static the harness gives a number for (BREP_BENCH_PARAMS) declared at that
-    /// number instead, in its type's unit.
+    const string TemplateCaseMarker = "// BREPBench: specialize the model template with the case's parameters.";
+
     static string WithParams(string source)
     {
         var text = Environment.GetEnvironmentVariable("BREP_BENCH_PARAMS");
-        if (string.IsNullOrWhiteSpace(text)) return source;
-        using var given = JsonDocument.Parse(text);
-        foreach (var number in given.RootElement.EnumerateObject())
+        if (string.IsNullOrWhiteSpace(text) && !source.StartsWith(TemplateCaseMarker, StringComparison.Ordinal))
+            return source;
+
+        var templates = FirmamentTemplateHostBridge.Inspect(source, out var diagnostics);
+        if (diagnostics.Count > 0)
+            throw Failure(diagnostics.Select(message => (message.Split(':')[0], message)));
+
+        var models = templates.Where(template => template.TargetKind == "Model").ToArray();
+        if (models.Length != 1)
+            throw new Fault("A parameterized case needs one Firmament model template.");
+        var model = models[0];
+        var parameters = model.Parameters.ToDictionary(
+            parameter => JsonNamingPolicy.SnakeCaseLower.ConvertName(parameter.Name), StringComparer.Ordinal);
+        var arguments = new Dictionary<string, FirmamentHostArgument>(StringComparer.Ordinal);
+        if (!string.IsNullOrWhiteSpace(text))
         {
-            var declared = new Regex(@"^(\s*Static\s+" + Regex.Escape(number.Name) + @"\s*:\s*(\w+)\s*=\s*)[^\r\n]*$",
-                RegexOptions.Multiline | RegexOptions.CultureInvariant);
-            var match = declared.Match(source);
-            if (!match.Success) throw new Fault($"BREP_BENCH_PARAMS gives {number.Name}, which the source declares no Static of");
-            var unit = match.Groups[2].Value switch { "Length" => "mm", "Angle" => "deg", _ => "" };
-            // a decimal, which Firmament reads: no exponent
-            var value = ((decimal)number.Value.GetDouble()).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            source = declared.Replace(source, m => m.Groups[1].Value + value + unit, 1);
+            using var given = JsonDocument.Parse(text);
+            if (given.RootElement.ValueKind != JsonValueKind.Object)
+                throw new Fault("BREP_BENCH_PARAMS must be an object of numbers.");
+            foreach (var number in given.RootElement.EnumerateObject())
+            {
+                if (!parameters.TryGetValue(number.Name, out var parameter))
+                    throw new Fault($"Unknown parameter: {number.Name}.");
+                if (number.Value.ValueKind != JsonValueKind.Number
+                    || !number.Value.TryGetDouble(out var value) || !double.IsFinite(value))
+                    throw new Fault($"Parameter {number.Name} must be a finite number.");
+                var unit = parameter.TypeName switch
+                {
+                    "Length" => "mm",
+                    "Angle" => "deg",
+                    "Float" => "",
+                    _ => throw new Fault($"Unsupported parameter type: {parameter.TypeName}."),
+                };
+                if (!arguments.TryAdd(parameter.Name, new FirmamentHostArgument(number.Value.GetRawText() + unit)))
+                    throw new Fault($"Duplicate parameter: {number.Name}.");
+            }
         }
-        return source;
+
+        var expansion = FirmamentTemplateHostBridge.Expand(source, model.Name, "BenchPart", arguments, out diagnostics);
+        return expansion?.ExpandedSource
+            ?? throw Failure(diagnostics.Select(message => (message.Split(':')[0], message)));
     }
 
     static string Build(string path, string output, string? step)
@@ -301,6 +327,11 @@ static class Runner
         {
             since.Stop();
             Console.WriteLine(Timed(Reply(w => { w.WriteString("status", "refused"); w.WriteString("reason", refused.Message); }), since));
+        }
+        catch (JsonException exception)
+        {
+            Console.Error.WriteLine($"Invalid BREP_BENCH_PARAMS: {exception.Message}");
+            return 1;
         }
         catch (Fault fault)
         {
