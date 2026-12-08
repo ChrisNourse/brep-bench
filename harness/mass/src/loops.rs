@@ -319,8 +319,50 @@ fn piece(
         }
         Ok(out)
     };
-    let mut pts = if seed.is_some() && ends[0].is_none() {
-        walk(&mut ts.iter().copied(), seed)?
+    // Whether any point of a walk lies off its curve; whether a walk's end at `a` is `b`'s place.
+    let lies_off = |pts: &[(f64, Uv)]| -> R<bool> {
+        for &(t, uv) in pts {
+            if off(t, uv)? > 1e-7 * scale {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    };
+    let arrives = |a: Uv, b: Uv| -> R<bool> {
+        let a = (
+            nearest(a.0, b.0, periods[0])?,
+            nearest(a.1, b.1, periods[1])?,
+        );
+        Ok((a.0 - b.0).abs() + (a.1 - b.1).abs() <= 1e-6 * (1.0 + b.0.abs() + b.1.abs()))
+    };
+    let mut pts = if let (Some(seed), None) = (seed, ends[0]) {
+        let pts = walk(&mut ts.iter().copied(), Some(seed))?;
+        // From a seed where the surface's rates run together (the corner of a face at an
+        // envelope's swallowtail point), Newton's method has no step to take along the kernel,
+        // however short the step along the curve, and the walk falls off the curve at once. The
+        // other way, toward the corner, every step finds its point: the curve is walked again
+        // from its other end, and that walk is the path where it keeps to the curve and arrives
+        // at the seed. It starts from the other end's place on the surface, and only where that
+        // end has one: where the surface covers it twice (a fold of an envelope, the far side of
+        // its double curve), nothing says which place the edge runs from.
+        let far = *ts.last().expect("a walk has points");
+        let places = if lies_off(&pts)? {
+            s.places(curve.point(far)?, 1e-7 * scale)?
+        } else {
+            Vec::new()
+        };
+        if let [place] = places[..] {
+            let mut back = walk(&mut ts.iter().rev().copied(), Some(place))?;
+            back.reverse();
+            if !lies_off(&back)? && arrives(back[0].1, seed)? {
+                back[0].1 = seed;
+                back
+            } else {
+                pts
+            }
+        } else {
+            pts
+        }
     } else {
         let mid = ts.len() / 2;
         let ahead = walk(&mut ts[mid..].iter().copied(), None)?;
@@ -738,6 +780,36 @@ mod tests {
             .unwrap(),
         ));
         let path = piece(&s, &curve, 0.4, 0.02, 1.0, Some((-0.8, 0.4))).unwrap();
+        for &(t, (u, v)) in &path.rf {
+            let off = norm(sub(s.ev(u, v).unwrap().0, curve.point(t).unwrap()));
+            assert!(
+                off <= 1e-7,
+                "at t = {t}, ({u}, {v}) lies {off:e} off the edge"
+            );
+        }
+    }
+
+    /// The swallowtail's double curve, (-2t², 0, t⁴), on the surface at u = -2t², v = t, walked
+    /// out of the swallowtail point at t = 0, where S_v vanishes, to t = 0.4. From the point
+    /// Newton's method has no step to take along v, and a walk from it lands 2.6e-2 off the
+    /// curve; walked back toward the point, every step keeps to the curve.
+    #[test]
+    fn an_edge_out_of_a_swallowtail_point_is_walked_on_its_curve() {
+        let s = Arc::new(swallowtail());
+        let x = bernstein([0.0, 0.0, -2.0, 0.0, 0.0]);
+        let z = bernstein([0.0, 0.0, 0.0, 0.0, 1.0]);
+        let pts: Vec<V3> = (0..5).map(|i| [x[i], 0.0, z[i]]).collect();
+        let curve = Arc::new(Curve::BSpline(
+            BSplineCurve::new(
+                4,
+                pts,
+                None,
+                vec![0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+            )
+            .unwrap(),
+        ));
+        let path = piece(&s, &curve, 0.0, 0.4, 1.0, Some((0.0, 0.0))).unwrap();
+        assert_eq!(path.rf[0].1, (0.0, 0.0));
         for &(t, (u, v)) in &path.rf {
             let off = norm(sub(s.ev(u, v).unwrap().0, curve.point(t).unwrap()));
             assert!(
