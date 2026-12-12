@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 # Pin the checked sweep selector on top of 0.37.0 until the next release.
-cad-kernel = { git = "https://github.com/bmander/geomsolver.git", rev = "2ba76c4aa26797864c5b29e09be1002b51f5b701" }
+cad-kernel = { git = "https://github.com/bmander/geomsolver.git", rev = "42f6cb08f73f7f04668138200f84c08fb09c73ed" }
 
 [profile.release]
 debug = 0
