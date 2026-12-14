@@ -50,7 +50,11 @@ descending, then back to the order drawn, with blank cells last. It has:
   any is rational; while the solid loads, a ring over the viewer fills as its file is
   downloaded, and then says what is being done to it (the file read, its faces meshed by Open
   CASCADE off the page's own thread, with the seconds that has taken, and their edges found),
-  and picking another entry meanwhile drops that work for the new one's; only where it has no
+  and picking another entry meanwhile drops that work for the new one's; the faces are meshed
+  roughly first (to 0.01 of the solid's bounding box's diagonal) and drawn, then again as finely
+  as 0.0005 of it, or as near that as the rough mesh's triangles foretell keeps to 500,000, and
+  drawn again in its place, with a sentence under the viewer saying how finely and how many
+  triangles (a solid whose finer mesh was dropped for another entry stays rough); only where it has no
   STEP file to show (its kernel writes none,
   or the file, gzipped, was larger than 10 MB and deleted) or the file cannot be read, its triangles
   instead (Open CASCADE's of the file, or its runner's own), with a sentence saying which and why,
