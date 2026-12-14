@@ -643,7 +643,8 @@ def case_page(c, registry, results, drawing, prev=None, after=None, v=""):
                        "right-drag to move. The solid as its STEP file has it, meshed in the "
                        "browser by Open CASCADE (occt-import-js): each face colored by the kind "
                        "of its surface, and the edges that bound each face drawn between "
-                       "them.</p><p class=muted id=mesh-note hidden><span id=mesh-why></span> "
+                       "them.</p><p class=muted id=meshing hidden></p>"
+                       "<p class=muted id=mesh-note hidden><span id=mesh-why></span> "
                        "Drag to turn, scroll or pinch to zoom, right-drag to move. Black lines "
                        "are where the surface turns sharply; red ones, seen through the solid, "
                        "are open edges, where the mesh is not closed.</p></div>")
@@ -1591,12 +1592,18 @@ const OCCT = '{occt}/';
 const MESHER = '{mesher}';
 let mesher = null;
 function startMesher() {
-  mesher = new Worker(MESHER);
-  mesher.failed = new Promise((_, no) => {
-    mesher.onerror = () => no(new Error("the viewer's worker failed"));
+  const worker = new Worker(MESHER);
+  worker.failed = new Promise((_, no) => {
+    worker.onerror = () => {
+      // a worker that failed is not asked again: Open CASCADE may have stopped for good
+      worker.terminate();
+      if (mesher === worker) mesher = null;
+      no(new Error("the viewer's worker failed"));
+    };
   });
-  mesher.failed.catch(() => {});  // said of the file it was asked for
-  mesher.postMessage({ occt: OCCT });
+  worker.failed.catch(() => {});  // said of the file it was asked for
+  worker.postMessage({ occt: OCCT });
+  mesher = worker;
 }
 
 // what the meter says of a stage of the worker's (its message), on a file of `bytes`
@@ -1613,6 +1620,8 @@ function stage(data, bytes) {
       return { task: data.faces ? `Meshing its ${some(data.faces, 'face')} with Open CASCADE`
                                 : 'Meshing its faces with Open CASCADE',
                detail: `${size(bytes)} of STEP` };
+    case 'refine':
+      return { task: 'Meshing its faces finer', detail: some(data.triangles, 'triangle') };
     default:  // collect
       return { task: 'Finding the edges of its faces',
                detail: some(data.triangles, 'triangle'), fraction: data.fraction };
@@ -1622,13 +1631,43 @@ function stage(data, bytes) {
 // The STEP file being read, one at a time: {key, drop}. Open CASCADE at work on a file cannot
 // be asked to stop, and a large file keeps it a minute; so when another file is wanted, this
 // one is dropped (its download stopped, or the worker ended and another started), to be read
-// from the start if its entry is picked again.
+// from the start if its entry is picked again; or, where its solid is drawn from its rough mesh
+// and only the finer one was to come, kept as it is.
 let reading = null;
 
-// A STEP file's solid, meshed by Open CASCADE in the worker: each B-rep face colored by its
-// surface's kind, and the edges bounding each face drawn; and, hidden till asked for, the
-// control nets of its B-spline surfaces. Where the file's faces and Open CASCADE's are not as
-// many, the kinds are not known, and every face is drawn in one color.
+// a mesh of a solid's faces (the worker's): its triangles and the edges bounding its faces
+function geometries({ positions, normals, colors, seams }) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  if (normals) geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  else geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  const lines = new THREE.BufferGeometry();
+  lines.setAttribute('position', new THREE.BufferAttribute(seams, 3));
+  return { geometry, lines };
+}
+
+// how finely a solid's faces were meshed (a mesh of the worker's), in words: its deflection
+// is Open CASCADE's, the most its triangles are to stand off the faces. A rough mesh whose
+// finer one was `dropped` stays rough.
+function meshedAs({ triangles, sag, final, capped }, dropped = false) {
+  const by = `a deflection of about ${sag.toPrecision(2)} mm, ${some(triangles, 'triangle')}`;
+  if (!final && dropped) {
+    return `Meshed roughly, to ${by}: another entry was picked before it was meshed finer.`;
+  }
+  if (!final) return `Meshed roughly, to ${by}, while it is meshed finer.`;
+  if (!capped) return `Meshed to ${by}.`;
+  return `Meshed to ${by}: coarser than the ${capped.fine} of its bounding box's diagonal `
+    + `the viewer asks for, which by its rough mesh might make more than `
+    + `${some(capped.budget, 'triangle')}.`;
+}
+
+// A STEP file's solid, meshed by Open CASCADE in the worker, roughly and then finer: each B-rep
+// face colored by its surface's kind, and the edges bounding each face drawn; and, hidden till
+// asked for, the control nets of its B-spline surfaces. Where the file's faces and Open
+// CASCADE's are not as many, the kinds are not known, and every face is drawn in one color. The
+// solid is drawn from the rough mesh, and its finer one, when it comes, put in its place.
 function buildFaces(src) {
   const key = 'step:' + src;
   if (built.has(key)) return built.get(key);
@@ -1636,64 +1675,90 @@ function buildFaces(src) {
   if (!mesher) startMesher();
   const stop = new AbortController();
   let worker = null;  // the worker, while it has the file
+  let group = null;   // the solid, once it is drawn from its rough mesh
+  let finer = null;   // its finer mesh, come before the solid was drawn
+  let dropped = false;
   const mine = { key, drop() {
+    dropped = true;
     stop.abort();
     if (worker) worker.terminate();
     if (worker && worker === mesher) mesher = null;
-    built.delete(key);
+    if (!group) built.delete(key);
+    else if (worker) group.userData.meshed = meshedAs(group.userData.mesh, true);
     doing.delete(key);
     reading = null;
   } };
+  // the worker has done with the file, and may be handed the next
+  const done = () => {
+    worker = null;
+    if (reading === mine) reading = null;
+  };
+  // the solid's finer mesh, in place of its rough one
+  const refine = (mesh) => {
+    const { geometry, lines } = geometries(mesh);
+    const { faces, seams } = group.userData;
+    faces.geometry.dispose();
+    seams.geometry.dispose();
+    faces.geometry = geometry;
+    seams.geometry = lines;
+    group.userData.mesh = mesh;
+    group.userData.meshed = meshedAs(mesh);
+    if (group === described) describe(group);
+  };
   reading = mine;
   tell(key, { task: 'Downloading the STEP file' });
   const solid = bytesOf(src, downloading(key, 'the STEP file'), stop.signal).then((buffer) => {
     const bytes = buffer.byteLength;
     worker = mesher;
+    worker.failed.catch(done);
     const meshed = new Promise((ok, no) => {
+      let rough = true;  // its rough mesh is still to come
       worker.onmessage = ({ data }) => {
-        if (data.done) ok(data.done);
-        else if (data.error) no(new Error(data.error));
-        else tell(key, stage(data, bytes));
+        if (data.error) {
+          if (rough) no(new Error(data.error));
+          else done();  // the rough mesh stays
+        } else if (data.done) {
+          if (rough) ok(data.done);
+          else if (group) refine(data.done);
+          else finer = data.done;
+          rough = false;
+          if (data.done.final) done();
+        } else if (rough) {
+          tell(key, stage(data, bytes));
+        }
       };
     });
     worker.postMessage({ step: buffer,
                          kinds: KINDS.map(([k, , names]) => [k, COLOR[k].toArray(), names]) },
                        [buffer]);
     return Promise.race([meshed, worker.failed]);
-  }).then(async ({ positions, normals, colors, seams, tally, known, triangles, nets, net }) => {
-    worker = null;
-    tell(key, { task: `Drawing ${some(triangles, 'triangle')}` });
+  }).then(async (mesh) => {
+    tell(key, { task: `Drawing ${some(mesh.triangles, 'triangle')}` });
     await drawn();
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    if (normals) geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-    else geometry.computeVertexNormals();
-    geometry.computeBoundingSphere();
+    const { geometry, lines } = geometries(mesh);
     const faces = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
       vertexColors: true, roughness: 0.75, metalness: 0.0, side: THREE.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-    const lines = new THREE.BufferGeometry();
-    lines.setAttribute('position', new THREE.BufferAttribute(seams, 3));
-    const group = new THREE.Group();
-    group.add(faces, new THREE.LineSegments(lines,
-      new THREE.LineBasicMaterial({ color: dark.matches ? 0x0d0d10 : 0x22252a })));
-    group.userData.sphere = geometry.boundingSphere;
-    group.userData.tally = tally;
-    group.userData.known = known;
-    if (nets.length) {
-      group.add(drawNets(net));
-      group.userData.size = sizeOf(nets);
+    const seams = new THREE.LineSegments(lines,
+      new THREE.LineBasicMaterial({ color: dark.matches ? 0x0d0d10 : 0x22252a }));
+    group = new THREE.Group();
+    group.add(faces, seams);
+    group.userData = { faces, seams, sphere: geometry.boundingSphere, tally: mesh.tally,
+                       known: mesh.known, mesh, meshed: meshedAs(mesh) };
+    if (mesh.nets.length) {
+      group.add(drawNets(mesh.net));
+      group.userData.size = sizeOf(mesh.nets);
     }
+    if (finer) refine(finer);
+    finer = null;
     return group;
   }).catch((error) => {
     // a worker that failed is not asked again: Open CASCADE may have stopped for good
     if (worker && worker === mesher) { worker.terminate(); mesher = null; }
+    done();
     throw error;
   }).finally(() => {
-    if (reading !== mine) return;  // dropped: another file's turn
-    reading = null;
-    doing.delete(key);
+    if (!dropped) doing.delete(key);
   });
   built.set(key, solid);
   return solid;
@@ -1709,6 +1774,7 @@ const meshNote = document.getElementById('mesh-note');
 const meshWhy = document.getElementById('mesh-why');
 const facesNote = document.getElementById('faces-note');
 const facesNoteText = facesNote.textContent;
+const meshing = document.getElementById('meshing');
 // the control nets' switch, and what they say of the surfaces; whether they are drawn is kept
 // from one entry to the next, and from one page to the next where the browser keeps it
 const netsBar = document.getElementById('nets');
@@ -1767,14 +1833,19 @@ overlayButton.addEventListener('click', () => {
 });
 try { overlaid = localStorage.getItem('brep-bench.overlay') === '1'; } catch (_) {}
 
+// the solid the legend and the paragraph on its mesh are of, while they are shown
+let described = null;
 function marks(showing) {
+  described = null;
   meshNote.hidden = showing !== 'mesh';
   facesNote.hidden = showing !== 'faces';
+  meshing.hidden = true;
   legend.hidden = true;
   netsBar.hidden = true;
 }
 
 function describe(group) {
+  described = group;
   const t = group.userData.tally;
   legend.innerHTML = group.userData.known
     ? KINDS.filter(([k]) => t[k]).map(([k, c]) => `<span class=key><span style='background:#${
@@ -1783,6 +1854,8 @@ function describe(group) {
   legend.hidden = false;
   netsBar.hidden = !group.userData.size;
   netsSize.textContent = group.userData.size || '';
+  meshing.textContent = group.userData.meshed;
+  meshing.hidden = false;
 }
 
 // The camera is fitted to the first solid drawn (not the first asked for: another may be picked

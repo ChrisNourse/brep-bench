@@ -5,9 +5,10 @@
 // The page says where Open CASCADE is ({occt: its address}), which begins loading at once, and
 // then hands over one file at a time: {step: its bytes, kinds: each kind of surface as [its name,
 // its color as [r, g, b], its entities' names in a STEP file]}. It hears back {stage, ...} as the
-// work goes (`read`, `nets`, `start`, `mesh`, `collect`; `fraction` where how far is known), and
-// at the end {done: the faces' triangles} or {error: why not}. A file being meshed cannot be
-// stopped: the page ends the worker and starts another.
+// work goes (`read`, `nets`, `start`, `mesh`, `collect`, `refine`; `fraction` where how far is
+// known), {done: the faces' triangles} once they are meshed roughly, and again, finer, unless the
+// first is `final`; or {error: why not}. A file being meshed cannot be stopped: the page ends the
+// worker and starts another.
 
 // A STEP entity's parts, a simple entity's one and a complex entity's each in turn, its strings
 // emptied: `NAME(a, (b, c), #3)` as {name: 'NAME', args: ['a', ['b', 'c'], '#3']}, a typed value
@@ -212,24 +213,37 @@ function tell(stage, more = {}) {
   postMessage({ stage, ...more });
 }
 
-// A STEP file's solid, meshed by Open CASCADE: the triangles of each B-rep face, corner by corner
+// How finely Open CASCADE meshes a solid's faces, each as a fraction of its bounding box's
+// diagonal (occt-import-js's `bounding_box_ratio`, the most its triangles may stand off its
+// faces). A file is meshed ROUGH first, which is quick, and drawn; then again as finely as FINE,
+// or as near it as keeps to some BUDGET triangles, and drawn again. How many triangles a
+// deflection makes is not in the file, nor in its knots: a fine mesh of one 30 MB file is 2.3
+// million triangles and a minute's work, of another 30 MB file 66 thousand. So the rough mesh
+// is measured, and the finer one asked for as though its triangles grew as the deflection
+// shrinks, which is as fast as they can: where they are curved faces' they grow a little more
+// slowly (to the 0.85th power, on the first 30 MB file), and where ANGLE bounds them, as on a
+// part of many small rounds, hardly at all, so the finer mesh can be coarser than it need be.
+const ROUGH = 0.01, FINE = 0.0005, BUDGET = 500000, ANGLE = 0.2;
+
+// the deflection of the finer mesh, given the rough one's triangles: none where it would come
+// to less than twice as many as the rough one has
+function finer(triangles) {
+  const deflection = Math.max(FINE, ROUGH * triangles / BUDGET);
+  return deflection < ROUGH / 2 ? deflection : null;
+}
+
+// A STEP file's solid, meshed by Open CASCADE to a `deflection` (a fraction of the diagonal of
+// its bounding box: FINE's, ROUGH's): the triangles of each B-rep face, corner by corner
 // (`positions`, `normals` where Open CASCADE gave them, and `colors`, each face's that of its
 // surface's kind), the edges bounding each face (`seams`: those of its triangles that only one
-// of them uses), how many faces there are of each kind (`tally`), and the control nets of its
-// B-spline surfaces: what each is (`nets`, less its points), and all of them as lines and dots
-// (`net`). Where the file's faces and Open CASCADE's are not as many, the kinds are not `known`,
-// and every face is `other`.
-async function mesh(bytes, kinds) {
-  const color = Object.fromEntries(kinds.map(([k, c]) => [k, c]));
-  const kindOf = Object.fromEntries(kinds.flatMap(([k, , names]) => names.map((n) => [n, k])));
-  tell('read', { fraction: 0 });
-  const step = readStep(new TextDecoder('latin1').decode(bytes), kindOf, tell);
-  tell('start');
-  const oc = await occt;
-  tell('mesh', { faces: step.kinds.length });
+// of them uses), how many faces there are of each kind (`tally`), and the deflection in
+// millimetres (`sag`, by the diagonal of its triangles' bounding box). `step` is what readStep
+// read of the file. Where the file's faces and Open CASCADE's are not as many, the kinds are
+// not `known`, and every face is `other`.
+function triangulate(oc, bytes, step, color, deflection) {
   const read = oc.ReadStepFile(bytes, { linearUnit: 'millimeter',
-    linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.0005,
-    angularDeflection: 0.2 });
+    linearDeflectionType: 'bounding_box_ratio', linearDeflection: deflection,
+    angularDeflection: ANGLE });
   if (!read.success || !read.meshes.length) throw new Error('Open CASCADE could not read it');
   let faces = 0, triangles = 0;
   for (const m of read.meshes) {
@@ -243,12 +257,19 @@ async function mesh(bytes, kinds) {
     ? new Float32Array(9 * triangles) : null;
   const seams = [];
   const tally = {};
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   let g = 0, to = 0, done = 0;
   for (const m of read.meshes) {
     const p = m.attributes.position.array;
     const n = normals && m.attributes.normal.array;
     const index = m.index.array;
     const vertices = p.length / 3;
+    for (let v = 0; v < p.length; v += 3) {
+      for (let k = 0; k < 3; k++) {
+        lo[k] = Math.min(lo[k], p[v + k]);
+        hi[k] = Math.max(hi[k], p[v + k]);
+      }
+    }
     for (const face of m.brep_faces) {
       const kind = known ? step.kinds[g] : 'other';
       g++;
@@ -276,15 +297,41 @@ async function mesh(bytes, kinds) {
       }
     }
   }
+  const diagonal = triangles ? Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) : 0;
   return { positions, normals, colors, seams: new Float32Array(seams), tally, known, triangles,
-           nets: step.nets.map(({ points, ...net }) => net), net: joined(step.nets) };
+           sag: deflection * diagonal };
+}
+
+// A STEP file's solid, meshed by Open CASCADE (`triangulate`), roughly and then, where that is
+// worth another reading of the file, finer: each mesh handed to `post` as it is made, with
+// whether it is the last (`final`) and, where the finer one is coarser than FINE for want of
+// BUDGET, that (`capped`: {fine, budget}). The first also carries the control nets of the
+// file's B-spline surfaces: what each is (`nets`, less its points), and all of them as lines
+// and dots (`net`).
+async function mesh(bytes, kinds, post) {
+  const color = Object.fromEntries(kinds.map(([k, c]) => [k, c]));
+  const kindOf = Object.fromEntries(kinds.flatMap(([k, , names]) => names.map((n) => [n, k])));
+  tell('read', { fraction: 0 });
+  const step = readStep(new TextDecoder('latin1').decode(bytes), kindOf, tell);
+  tell('start');
+  const oc = await occt;
+  tell('mesh', { faces: step.kinds.length });
+  const rough = triangulate(oc, bytes, step, color, ROUGH);
+  const then = finer(rough.triangles);
+  post({ ...rough, final: !then, nets: step.nets.map(({ points, ...net }) => net),
+         net: joined(step.nets) });
+  if (!then) return;
+  tell('refine', { faces: step.kinds.length, triangles: rough.triangles });
+  const fine = triangulate(oc, bytes, step, color, then);
+  post({ ...fine, final: true, capped: then > FINE ? { fine: FINE, budget: BUDGET } : null });
 }
 
 onmessage = ({ data }) => {
   if (data.occt) { openCascade(data.occt); return; }
-  mesh(new Uint8Array(data.step), data.kinds).then((done) => {
-    const handed = [done.positions, done.colors, done.seams, done.net.lines, done.net.dots];
+  mesh(new Uint8Array(data.step), data.kinds, (done) => {
+    const handed = [done.positions, done.colors, done.seams];
     if (done.normals) handed.push(done.normals);
+    if (done.net) handed.push(done.net.lines, done.net.dots);
     postMessage({ done }, handed.map((x) => x.buffer));
-  }, (error) => postMessage({ error: error.message || String(error) }));
+  }).catch((error) => postMessage({ error: error.message || String(error) }));
 };
